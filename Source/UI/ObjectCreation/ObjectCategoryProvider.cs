@@ -59,7 +59,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 
             foreach (ThingDef def in DefDatabase<ThingDef>.AllDefsListForReading)
             {
-                if (def == null || def.thingClass == null)
+                if (def == null || def.thingClass == null || def.thingClass.IsAbstract)
                 {
                     continue;
                 }
