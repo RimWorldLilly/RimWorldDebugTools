@@ -134,7 +134,13 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                     oldAnchor = Text.Anchor;
                     Text.Font = visibleRow.Depth == 0 ? GameFont.Small : GameFont.Tiny;
                     Text.Anchor = TextAnchor.MiddleLeft;
-                    Widgets.Label(labelRect.ContractedBy(2f, 0f), node.Label);
+                    Widgets.Label(
+                        new Rect(
+                            labelRect.x + 2f,
+                            labelRect.y,
+                            Mathf.Max(0f, labelRect.width - 4f),
+                            labelRect.height),
+                        node.Label);
                     Text.Anchor = TextAnchor.MiddleRight;
                     Widgets.Label(countRect, node.Count.ToString("N0"));
                     Text.Font = oldFont;
