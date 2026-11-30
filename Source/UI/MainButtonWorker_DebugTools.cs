@@ -1,4 +1,5 @@
 using RimWorld;
+using RimWorld.Planet;
 using Verse;
 
 namespace Lilly.RimWorldDebugTools.UI
@@ -15,13 +16,14 @@ namespace Lilly.RimWorldDebugTools.UI
             {
                 return Current.ProgramState == ProgramState.Playing
                     && Find.CurrentMap != null
+                    && !WorldRendererUtility.WorldSelected
                     && base.Visible;
             }
         }
 
         public override void Activate()
         {
-            if (Find.CurrentMap == null)
+            if (Find.CurrentMap == null || WorldRendererUtility.WorldSelected)
             {
                 return;
             }
