@@ -17,6 +17,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             ThingDef selectedDef,
             ThingDef selectedStuff,
             System.Action<ThingDef> onStuffSelected,
+            System.Action<ThingDef, ThingDef, int> onPlace,
             ref int stackCount,
             ref string stackCountBuffer)
         {
@@ -32,6 +33,10 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 return;
             }
 
+            const float placeButtonWidth = 92f;
+            const float rightMargin = 10f;
+            float placeButtonX = rect.xMax - placeButtonWidth - rightMargin;
+            float controlsRight = placeButtonX - 8f;
             float x = rect.x + 10f;
             float y = rect.y + 8f;
             float controlHeight = 30f;
@@ -96,7 +101,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 Widgets.Label(new Rect(x, y, 44f, controlHeight), "수량");
                 x += 44f;
 
-                float sliderWidth = Mathf.Max(110f, rect.width - (x - rect.x) - 155f);
+                float sliderWidth = Mathf.Max(70f, controlsRight - x - 115f);
                 Rect sliderRect = new Rect(x, y + 4f, sliderWidth, 22f);
 
                 stackCount = Mathf.Clamp(stackCount, 1, MaximumRequestedCount);
@@ -130,6 +135,20 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                     1f,
                     MaximumRequestedCount);
                 stackCount = Mathf.Clamp(stackCount, 1, MaximumRequestedCount);
+            }
+
+            if (Widgets.ButtonText(
+                new Rect(placeButtonX, y, placeButtonWidth, controlHeight),
+                "배치",
+                true,
+                true,
+                true,
+                TextAnchor.MiddleCenter))
+            {
+                int requestedCount = selectedDef.category == ThingCategory.Item && selectedDef.stackLimit > 1
+                    ? stackCount
+                    : 1;
+                onPlace?.Invoke(selectedDef, selectedStuff, requestedCount);
             }
         }
     }
