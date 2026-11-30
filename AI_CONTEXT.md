@@ -39,7 +39,7 @@
 - 아이템 생성 큐는 프레임당 최대 8개 스택을 시도하고, 배치된 실제 수량을 추적한다. 공간 부족 시 남은 수량과 함께 중단하며 우클릭/Escape로 취소하면 생성량/남은 양을 보고한다.
 - **미구현:** PawnKindDef 생명체, TerrainDef 지형, 기타 특수 생성기, 예상 스택 대량 확인 대화상자, 다국어 keyed 번역, 게임 내 UI/생성 테스트.
 - 컴파일 및 게임 실행 검증은 아직 하지 않았다. 이 작업 환경에는 `dotnet` CLI와 RimWorld 설치 DLL이 없어 컴파일을 실행할 수 없었다. 사용자의 게임 환경에서 Build.bat 실행이 필요하다.
-- 사용자 환경의 첫 빌드에서 `Designator_DebugPlace.cs`에 `CS0104` 이름 충돌 오류가 보고되었다. `Lilly.RimWorldDebugTools.Objects.SpawnRequest`와 `RimWorld.SpawnRequest`가 충돌한 것으로, 모드 타입을 `ModSpawnRequest` 별칭으로 명시해 수정했으며 수정 후 재빌드 결과는 아직 확인되지 않았다. 모드 타입을 `ModSpawnRequest` 별칭으로 명시해 수정했으며, 수정 후 재빌드 결과는 아직 확인되지 않았다.
+- 사용자 환경의 첫 빌드에서 `Designator_DebugPlace.cs`에 `CS0104` 이름 충돌 오류가 보고되었다. `Lilly.RimWorldDebugTools.Objects.SpawnRequest`와 `RimWorld.SpawnRequest`가 충돌한 것으로, 모드 타입을 `ModSpawnRequest` 별칭으로 명시해 수정했으며 수정 후 재빌드 결과는 아직 확인되지 않았다.
 - 이번 구현 기록: `docs/HANDOFF/2026-11-30-005-spawnrequest-name-collision.md`
 
 ## 4. 확정된 UI 요구사항
