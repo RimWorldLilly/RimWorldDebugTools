@@ -1,4 +1,4 @@
-using Lilly.RimWorldDebugTools.Objects;
+using ModSpawnRequest = Lilly.RimWorldDebugTools.Objects.SpawnRequest;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -10,7 +10,7 @@ namespace Lilly.RimWorldDebugTools.Placement
     /// </summary>
     public sealed class Designator_DebugPlace : Designator_Place
     {
-        private readonly SpawnRequest request;
+        private readonly ModSpawnRequest request;
         private SpawnBatchQueue itemQueue;
 
         public override BuildableDef PlacingDef => request.Definition;
@@ -24,7 +24,7 @@ namespace Lilly.RimWorldDebugTools.Placement
         public override string Desc =>
             "유효한 맵 셀을 클릭하면 선택한 객체를 즉시 생성합니다. 우클릭 또는 Escape로 취소합니다.";
 
-        public Designator_DebugPlace(SpawnRequest request)
+        public Designator_DebugPlace(ModSpawnRequest request)
         {
             this.request = request;
 
