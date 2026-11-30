@@ -14,6 +14,7 @@ namespace Lilly.RimWorldDebugTools.Placement
 
         private readonly ThingDef definition;
         private readonly ThingDef stuff;
+        private readonly QualityCategory? quality;
         private readonly IntVec3 center;
         private readonly Map map;
         private readonly int totalCount;
@@ -31,10 +32,11 @@ namespace Lilly.RimWorldDebugTools.Placement
         public string ProgressText =>
             placedCount.ToString("N0") + " / " + totalCount.ToString("N0");
 
-        public SpawnBatchQueue(ThingDef definition, ThingDef stuff, int count, IntVec3 center, Map map)
+        public SpawnBatchQueue(ThingDef definition, ThingDef stuff, int count, QualityCategory? quality, IntVec3 center, Map map)
         {
             this.definition = definition;
             this.stuff = stuff;
+            this.quality = quality;
             this.center = center;
             this.map = map;
 
@@ -65,6 +67,13 @@ namespace Lilly.RimWorldDebugTools.Placement
                 int stackLimit = System.Math.Max(1, definition.stackLimit);
                 int stackCount = System.Math.Min(remainingCount, stackLimit);
                 Thing thing = ThingMaker.MakeThing(definition, stuff);
+                CompQuality qualityComp = thing.TryGetComp<CompQuality>();
+                if (qualityComp != null && quality.HasValue)
+                {
+                    qualityComp.SetQuality(
+                        quality.Value,
+                        new ArtGenerationContext?(ArtGenerationContext.Outsider));
+                }
                 thing.stackCount = stackCount;
 
                 int placedFromChunk = 0;
