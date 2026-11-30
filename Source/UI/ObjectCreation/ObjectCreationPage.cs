@@ -153,6 +153,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 ObjectCategoryProvider.RootNodes,
                 selectedCategoryNode,
                 expandedCategoryKeys,
+                searchText,
                 ref categoryScrollPosition);
 
             if (updatedSelection != selectedCategoryNode)
@@ -225,6 +226,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             if (updatedSearch != searchText)
             {
                 searchText = updatedSearch;
+                categoryScrollPosition = Vector2.zero;
                 InvalidateFilter();
             }
 
