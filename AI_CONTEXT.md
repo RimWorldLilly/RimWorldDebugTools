@@ -30,10 +30,13 @@
 
 ## 3. 현재 상태 (2026-11-30)
 
-- 저장소는 이번 작업 직전에 생성된 빈 저장소였다(size 0). 기존 코드나 기존 설계는 없다.
-- 이 작업에서는 아키텍처와 인수인계 문서를 먼저 작성한다. **아직 C# 구현, XML Def, 빌드 파일은 작성하지 않았다.**
-- 다음 구현 작업은 이 문서와 `docs/ARCHITECTURE.md`를 기준으로 시작한다.
-- 이번 요청의 기록: `docs/HANDOFF/2026-11-30-001-architecture.md`
+- 저장소는 2026-11-30에 생성된 신규 저장소였으며, 기존 구현을 유지할 필요가 없어 새 설계로 시작했다.
+- **C# 첫 구현 묶음 완료:** 모드 메타데이터, 메인 버튼 Def, 맵 전용 버튼 Worker, 전체화면 MainTabWindow, 객체 카탈로그, 검색/그리드 UI, 하단 재료/수량 설정, net10.0 프로젝트와 Build.bat을 추가했다.
+- 현재 표시 카테고리는 구조물(Building), 아이템(Item), 식물(Plant)이다. 로드된 ThingDef에서 동적으로 채우며 다른 모드의 Def도 포함한다.
+- 객체 타일 선택, 이름/DefName 검색, 자동 줄바꿈, 세로 ScrollView, MadeFromStuff 재료 선택, stackLimit이 1보다 큰 아이템의 1~100,000,000 수량 설정 UI까지 구현했다.
+- **아직 실제 지도 스폰/배치 동작은 구현하지 않았다.** 현재 '배치' 버튼과 Designator, PawnKindDef/TerrainDef의 전용 생성 처리는 다음 구현 범위다. 현재 UI에서 선택/속성 설정만 가능하다.
+- 컴파일 및 게임 실행 검증은 아직 하지 않았다. 빌드 파일은 작성했으나 RimWorld 1.7 설치 환경에서 실행 결과를 확인하지 못했다.
+- 이번 구현 기록: `docs/HANDOFF/2026-11-30-003-first-csharp-ui.md`
 
 ## 4. 확정된 UI 요구사항
 
@@ -44,12 +47,14 @@
 - 탭 아래는 페이지 영역이다.
 - 객체 생성 페이지 왼쪽은 전체 너비의 약 1/5, 오른쪽은 약 4/5를 사용한다.
 - 왼쪽은 객체 카테고리 목록, 오른쪽은 선택 카테고리의 객체 그리드다.
+- 현재 구현 카테고리는 구조물/아이템/식물이다. 생명체, 지형, 기타 특수 객체는 전용 생성 경로가 구현된 뒤 추가한다.
 - 객체 목록은 바둑판형(행·열) 그리드로 배치한다. 타일은 60×60 픽셀 정사각형이며, 왼쪽에서 오른쪽으로 채운 뒤 가용 너비 끝에 도달하면 다음 행으로 자동 줄바꿈한다. 아이콘과 이름을 표시하며 아이콘이 없으면 빈 아이콘 영역으로 처리한다.
 - 객체 그리드 영역만 세로 스크롤 가능하게 한다. 검색 입력란은 그리드 위에 고정하고, 하단 설정 바도 고정한다. 스크롤하면 그리드 내부의 다음 행들을 볼 수 있어야 한다. 가로 스크롤은 사용하지 않고 현재 너비에 맞춰 열 수를 계산한다.
 - 검색 입력란을 그리드 위쪽에 배치해 이름/DefName으로 빠르게 찾을 수 있게 한다.
 - 페이지 맨 아래에는 선택 객체의 설정 한 줄을 둔다.
 - 구조물 또는 기타 BuildableDef 중 `MadeFromStuff == true`인 객체만 재료 선택기를 표시한다.
 - 아이템 중 `stackLimit > 1`인 객체만 수량 슬라이더와 숫자 입력을 표시한다. 범위는 1~100,000,000이다.
+- 현재 수량 컨트롤은 UI까지 구현된 상태다. 실제 생성/배치 및 대량 스택 큐는 미구현이므로 수량 설정을 실제 생성 가능한 기능으로 안내하지 않는다.
 
 ## 5. 게임 API에서 확인한 설계 근거
 
@@ -71,6 +76,9 @@
 ```
 About/
   About.xml
+Defs/
+  MainButtonDefs/
+    Lilly_DebugTools.xml
 1.7/
   Assemblies/
 Source/
@@ -113,11 +121,11 @@ AI_CONTEXT.md
 
 왼쪽 목록은 하드코딩된 객체 목록 대신 게임 Def 데이터에서 동적으로 구성한다.
 
-- 구조물: `ThingDef.category == ThingCategory.Building`. 세부 분류는 `DesignationCategoryDef`를 우선 사용한다.
-- 아이템: `ThingDef.category == ThingCategory.Item`. 세부 분류는 `ThingCategoryDef`의 부모/자식 트리를 사용한다.
-- 생명체: `PawnKindDef`를 별도 객체 유형으로 취급하고 `PawnGenerator` 계열 API로 생성한다. 일반 `ThingMaker.MakeThing`으로 Pawn을 생성하지 않는다.
-- 식물: `ThingDef.category == ThingCategory.Plant`.
-- 기타: 맵에 안전하게 스폰할 수 있는 나머지 ThingDef를 별도 그룹으로 제공한다.
+- **현재 구현:** 구조물 `ThingDef.category == ThingCategory.Building`, 아이템 `ThingDef.category == ThingCategory.Item`, 식물 `ThingDef.category == ThingCategory.Plant`를 목록으로 만든다.
+- **후속 확장:** 구조물 세부 분류는 `DesignationCategoryDef`, 아이템 세부 분류는 `ThingCategoryDef`의 부모/자식 트리를 사용한다.
+- 생명체: 아직 구현하지 않았다. `PawnKindDef`를 별도 객체 유형으로 취급하고 `PawnGenerator` 계열 API로 생성한다. 일반 `ThingMaker.MakeThing`으로 Pawn을 생성하지 않는다.
+- 식물: 현재 구현되어 있으며 `ThingDef.category == ThingCategory.Plant`를 사용한다.
+- 기타: 아직 구현하지 않았다. 맵에 안전하게 스폰할 수 있는 나머지 ThingDef를 전용 생성 처리기가 준비된 뒤 별도 그룹으로 제공한다.
 - 지형(TerrainDef)은 ThingDef와 생성 방식이 다르므로 추후 별도 객체 유형/배치 처리기로 추가한다.
 
 모드가 추가한 Def도 로드된 DefDatabase를 기준으로 자동 검색되도록 한다. 스폰할 수 없는 이펙트/투사체 등은 일반 지도 객체 목록에 무조건 노출하지 말고 타입별 생성 가능성을 검증한다.
@@ -131,8 +139,11 @@ AI_CONTEXT.md
 - 다량 생성은 단일 GUI 이벤트에서 수십만~백만 개 Thing을 생성하지 않는다. 스택 단위로 큐에 넣고 제한된 수량씩 처리하며 취소와 진행 상태를 제공한다.
 - 주변에 배치 공간이 부족하면 생성 가능한 만큼만 완료하고 실제 생성량/남은 수량을 알려준다. 맵 수용량을 넘는다고 무한 반복하거나 게임을 정지시키지 않는다.
 - 큰 수량을 실행하기 전 예상 스택 수를 알려주고, 대량 생성은 확인을 받는다.
+- 현재는 수량 UI만 구현되어 있다. 위 규칙은 실제 스폰 구현 시 반드시 따라야 할 요구사항이며, 아직 동작하는 생성 큐가 있다는 뜻은 아니다.
 
 ## 9. 배치 UX
+
+**구현 상태: 미구현.** 다음 단계에서 아래 동작을 실제 코드로 연결한다.
 
 - '배치'를 누르면 디버그 메인 탭을 닫고 사용자 정의 `Designator_Place` 계열 배치 모드를 선택한다.
 - 맵 위에 배치 프리뷰를 보여주고, 유효한 셀을 클릭하면 선택된 객체를 즉시 생성한다.
@@ -144,6 +155,7 @@ AI_CONTEXT.md
 
 - .NET SDK 10, `net10.0`.
 - 출력: `1.7/Assemblies/RimWorldDebugTools.dll`.
+- 프로젝트 파일: `Source/RimWorldDebugTools.csproj`; 빌드 스크립트: 저장소 루트의 `Build.bat`.
 - 기본 게임 경로는 모드 폴더에서 두 단계 위(`RimWorld\Mods\<Mod>\..\..\`)로 찾고, 필요하면 `RIMWORLD_DIR` 또는 MSBuild `GameRoot` 속성으로 재정의한다.
 - 기준 참조는 RimWorld 1.7의 `Assembly-CSharp.dll`, `UnityStubs.dll`. 1.7에서 존재하지 않는 `UnityEngine.CoreModule.dll`을 참조하지 않는다.
 - 사용자가 제공한 Cheat Work 프로젝트는 `net10.0`, Assembly-CSharp + UnityStubs 참조, `dotnet build` 방식이다. 이 프로젝트는 초기 기능에 Harmony 패치가 필요하지 않으므로 Harmony를 필수 의존성으로 추가하지 않는다.
@@ -161,9 +173,10 @@ AI_CONTEXT.md
 
 ## 12. 다음 작업
 
-1. 이 설계를 기준으로 사용자 피드백을 반영한다.
-2. 승인된 UI/생성 동작으로 모드 폴더와 `About.xml`, 프로젝트 파일, Build.bat의 뼈대를 만든다.
-3. 메인 버튼 표시 조건과 전체화면 `MainTabWindow`를 먼저 빌드한다.
-4. 객체 카탈로그/검색/그리드/하단 속성 설정을 구현한다.
-5. 배치 Designator와 생성 서비스, 대량 스택 처리 큐를 구현한다.
-6. 빌드 후 실제 RimWorld 1.7에서 버튼 표시, 창 크기, 객체 생성, 저장/불러오기 및 대량 수량을 검증한다.
+1. 사용자 정의 배치 Designator를 구현해 선택한 ThingDef를 마우스 위치에서 미리보기하고, 유효한 셀 클릭 시 완성된 Thing을 생성한다.
+2. 구조물의 회전/배치 검증, 아이템의 Near 배치 및 재료 적용을 연결한다.
+3. 수량 요청을 stackLimit 단위로 나누는 안전한 대량 스폰 큐와 진행/취소/실패 보고를 구현한다.
+4. 생명체(PawnKindDef/PawnGenerator), 지형(TerrainDef), 기타 특수 객체의 전용 Provider/Handler를 추가한다.
+5. 사용자 PC의 RimWorld 1.7 설치 환경에서 Build.bat을 실행하고 오류를 수정한다.
+6. 실제 게임에서 메인 버튼의 맵/세계지도 표시 조건, 전체화면 UI, 아이콘 없는 Def, 재료, 수량 입력과 스폰을 검증한다.
+7. 이후 모든 구현 요청에서도 AI_CONTEXT.md와 새 HANDOFF 문서를 함께 갱신한다.
