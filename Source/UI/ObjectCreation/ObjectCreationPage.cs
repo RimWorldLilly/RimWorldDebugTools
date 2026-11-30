@@ -7,20 +7,22 @@ using Verse;
 namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 {
     /// <summary>
-    /// Category panel, search field, scrollable grid and fixed settings row.
+    /// Hierarchical category panel, search field, scrollable grid and fixed settings row.
     /// </summary>
     public sealed class ObjectCreationPage
     {
         private readonly ObjectGrid objectGrid = new ObjectGrid();
+        private readonly HashSet<string> expandedCategoryKeys = new HashSet<string>();
 
-        private ObjectCategory selectedCategory = ObjectCategory.Buildings;
+        private ObjectCategoryNode selectedCategoryNode;
         private ThingDef selectedDef;
         private ThingDef selectedStuff;
         private int stackCount = 1;
         private string stackCountBuffer = "1";
         private string searchText = string.Empty;
         private string previousSearchText;
-        private ObjectCategory previousFilterCategory = ObjectCategory.Buildings;
+        private string previousFilterCategoryKey;
+        private Vector2 categoryScrollPosition;
         private List<ObjectEntry> filteredEntries = new List<ObjectEntry>();
 
         public void Draw(Rect inRect, Action<ThingDef, ThingDef, int> onPlace)
@@ -28,6 +30,8 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             const float settingsHeight = 48f;
             const float categoryFraction = 0.2f;
             const float panelGap = 8f;
+
+            EnsureInitialCategory();
 
             Rect settingsRect = new Rect(
                 inRect.x,
@@ -66,52 +70,54 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 ref stackCountBuffer);
         }
 
+        private void EnsureInitialCategory()
+        {
+            IReadOnlyList<ObjectCategoryNode> roots = ObjectCategoryProvider.RootNodes;
+            if (selectedCategoryNode != null || roots.Count == 0)
+            {
+                return;
+            }
+
+            selectedCategoryNode = roots[0];
+            foreach (ObjectCategoryNode root in roots)
+            {
+                expandedCategoryKeys.Add(root.Key);
+            }
+
+            InvalidateFilter();
+        }
+
         private void DrawCategoryPanel(Rect rect)
         {
             Widgets.DrawMenuSection(rect);
 
             Text.Font = GameFont.Small;
             Widgets.Label(
-                new Rect(rect.x + 8f, rect.y + 6f, rect.width - 16f, 28f),
+                new Rect(rect.x + 8f, rect.y + 6f, rect.width - 16f, 26f),
                 "카테고리");
 
-            float y = rect.y + 38f;
-            const float rowHeight = 34f;
+            Rect treeRect = new Rect(
+                rect.x + 4f,
+                rect.y + 34f,
+                rect.width - 8f,
+                rect.height - 40f);
 
-            foreach (ObjectCategory category in ObjectCategoryProvider.Categories)
+            ObjectCategoryNode updatedSelection = ObjectCategoryTree.Draw(
+                treeRect,
+                ObjectCategoryProvider.RootNodes,
+                selectedCategoryNode,
+                expandedCategoryKeys,
+                ref categoryScrollPosition);
+
+            if (updatedSelection != selectedCategoryNode)
             {
-                Rect rowRect = new Rect(rect.x + 4f, y, rect.width - 8f, rowHeight);
-                bool selected = selectedCategory == category;
-
-                if (selected)
-                {
-                    Widgets.DrawHighlightSelected(rowRect);
-                }
-
-                int count = ObjectCategoryProvider.GetEntries(category).Count;
-                string label = ObjectCategoryProvider.LabelFor(category) + " (" + count + ")";
-
-                if (Widgets.ButtonText(
-                    rowRect,
-                    label,
-                    false,
-                    true,
-                    true,
-                    TextAnchor.MiddleLeft))
-                {
-                    if (selectedCategory != category)
-                    {
-                        selectedCategory = category;
-                        selectedDef = null;
-                        selectedStuff = null;
-                        stackCount = 1;
-                        stackCountBuffer = "1";
-                        objectGrid.ResetScroll();
-                        InvalidateFilter();
-                    }
-                }
-
-                y += rowHeight;
+                selectedCategoryNode = updatedSelection;
+                selectedDef = null;
+                selectedStuff = null;
+                stackCount = 1;
+                stackCountBuffer = "1";
+                objectGrid.ResetScroll();
+                InvalidateFilter();
             }
         }
 
@@ -171,28 +177,37 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private void InvalidateFilter()
         {
             previousSearchText = null;
+            previousFilterCategoryKey = null;
         }
 
         private void EnsureFilteredEntries()
         {
-            if (previousSearchText == searchText && previousFilterCategory == selectedCategory)
+            EnsureInitialCategory();
+            string categoryKey = selectedCategoryNode != null
+                ? selectedCategoryNode.Key
+                : string.Empty;
+
+            if (previousSearchText == searchText &&
+                previousFilterCategoryKey == categoryKey)
             {
                 return;
             }
 
             string query = searchText.Trim();
-            IEnumerable<ObjectEntry> entries = ObjectCategoryProvider.GetEntries(selectedCategory);
+            IEnumerable<ObjectEntry> entries = selectedCategoryNode != null
+                ? selectedCategoryNode.Entries
+                : Enumerable.Empty<ObjectEntry>();
 
             if (!query.NullOrEmpty())
             {
                 entries = entries.Where(entry =>
-                    entry.Label.IndexOf(query, System.StringComparison.CurrentCultureIgnoreCase) >= 0
-                    || entry.DefName.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0);
+                    entry.Label.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0
+                    || entry.DefName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
             }
 
             filteredEntries = entries.ToList();
             previousSearchText = searchText;
-            previousFilterCategory = selectedCategory;
+            previousFilterCategoryKey = categoryKey;
             objectGrid.ResetScroll();
 
             if (selectedDef != null && !filteredEntries.Any(entry => entry.Definition == selectedDef))
