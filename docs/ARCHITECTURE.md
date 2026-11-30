@@ -28,6 +28,7 @@ XML `MainButtonDef`를 추가한다. 기본 Worker의 `Visible`만으로는 맵�
 
 - `Current.ProgramState == ProgramState.Playing`
 - `Find.CurrentMap != null`
+- `!WorldRendererUtility.WorldSelected`
 - 기본 `Visible` 조건도 유지한다.
 
 이로써 메인 메뉴와 세계지도 상태에서는 버튼이 보이지 않고, 플레이 중인 실제 맵에서만 표시된다.
