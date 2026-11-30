@@ -171,7 +171,39 @@ AI_CONTEXT.md
 - 첫 기능에는 Harmony 패치가 필요하지 않으므로 Harmony를 필수 모드 의존성으로 넣지 않는다.
 - Build.bat은 .NET 10 SDK와 게임 DLL 존재 여부를 검사한 뒤 `dotnet build`를 실행한다.
 
-## 9. 검증 단계
+## 9. 현재 구현 상태 (2026-11-30)
+
+### 구현된 파일
+
+- `About/About.xml`: RimWorld 1.7 모드 메타데이터
+- `Defs/MainButtonDefs/Lilly_DebugTools.xml`: 하단 '디버그' MainButtonDef
+- `Source/RimWorldDebugTools.csproj`: net10.0 및 Assembly-CSharp/UnityStubs 참조
+- `Source/ModEntry.cs`: 모드 진입점
+- `Source/UI/MainButtonWorker_DebugTools.cs`: 플레이 중 맵 뷰에서만 버튼 표시. `ProgramState.Playing`, `Find.CurrentMap`, `!WorldRendererUtility.WorldSelected` 검사
+- `Source/UI/MainTabWindow_DebugTools.cs`: 창 제목 없이 맵 작업 영역 전체를 덮는 MainTabWindow
+- `Source/UI/ObjectCreation/ObjectCategoryProvider.cs`: 현재 구조물/아이템/식물 ThingDef 카탈로그
+- `Source/UI/ObjectCreation/ObjectEntry.cs`: 그리드 항목 모델
+- `Source/UI/ObjectCreation/ObjectGrid.cs`: 60×60px 자동 줄바꿈 그리드 및 그리드 내부 세로 ScrollView
+- `Source/UI/ObjectCreation/ObjectCreationPage.cs`: 1/5 카테고리 패널, 4/5 검색/그리드, 하단 설정 바의 조립
+- `Source/UI/ObjectCreation/ObjectSettingsBar.cs`: MadeFromStuff 재료 선택과 스택 가능한 아이템 수량 UI
+- `Build.bat`: .NET SDK 10, Assembly-CSharp.dll, UnityStubs.dll 확인 후 Release 빌드
+
+### 아직 구현하지 않은 범위
+
+- 실제 배치 버튼, 사용자 정의 Designator 및 맵에 Thing을 스폰하는 코드
+- stackLimit 단위로 대량 수량을 분리·배치하는 큐
+- PawnKindDef, TerrainDef 및 특수 객체용 생성 처리기
+- 언어 키 기반 다국어 번역 및 실제 게임 UI 테스트
+
+현재 UI는 객체 목록 탐색/선택과 생성 전 속성 설정만 할 수 있다. 화면의 설정값으로 실제 지도가 변경되지는 않는다.
+
+### 빌드/테스트 상태
+
+- C# 컴파일: 미실행
+- Build.bat: 파일 작성 및 경로/SDK 검사 코드 추가, 실제 Windows/RimWorld 설치 환경에서 실행 여부 미확인
+- 게임 내 버튼 및 UI 테스트: 미실행
+
+## 10. 검증 단계
 
 - 메인 메뉴/세계지도에서 버튼이 숨겨지는지
 - 플레이 중인 맵에서만 버튼이 표시되는지
