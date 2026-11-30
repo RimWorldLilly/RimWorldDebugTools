@@ -47,6 +47,12 @@ namespace Lilly.RimWorldDebugTools.Placement
 
             if (request.Definition.category == ThingCategory.Item)
             {
+                if (request.Definition.MadeFromStuff &&
+                    (request.Stuff == null || !request.Stuff.IsStuff || !request.Stuff.stuffProps.CanMake(request.Definition)))
+                {
+                    return new AcceptanceReport("선택한 재료로 이 아이템을 만들 수 없습니다.");
+                }
+
                 if (Map == null || !loc.InBounds(Map))
                 {
                     return new AcceptanceReport("맵 안쪽의 셀을 선택하세요.");
