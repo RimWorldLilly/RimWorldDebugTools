@@ -9,6 +9,13 @@ if errorlevel 1 (
     goto :finish
 )
 
+dotnet --list-sdks | findstr /R "^10\." >nul
+if errorlevel 1 (
+    echo ERROR: .NET SDK 10 was not found.
+    set "BUILD_EXIT_CODE=1"
+    goto :finish
+)
+
 set "GAME_ROOT=%~dp0..\.."
 if not exist "%GAME_ROOT%\Assembly-CSharp.dll" (
     echo ERROR: Could not find "%GAME_ROOT%\Assembly-CSharp.dll".
