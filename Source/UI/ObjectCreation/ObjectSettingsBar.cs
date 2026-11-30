@@ -12,12 +12,25 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
     {
         private const int MaximumRequestedCount = 100000000;
 
+        private static readonly QualityCategory[] QualityChoices =
+        {
+            QualityCategory.Awful,
+            QualityCategory.Poor,
+            QualityCategory.Normal,
+            QualityCategory.Good,
+            QualityCategory.Excellent,
+            QualityCategory.Masterwork,
+            QualityCategory.Legendary
+        };
+
         public static void Draw(
             Rect rect,
             ThingDef selectedDef,
             ThingDef selectedStuff,
             System.Action<ThingDef> onStuffSelected,
-            System.Action<ThingDef, ThingDef, int> onPlace,
+            QualityCategory selectedQuality,
+            System.Action<QualityCategory> onQualitySelected,
+            System.Action<ThingDef, ThingDef, int, QualityCategory?> onPlace,
             ref int stackCount,
             ref string stackCountBuffer)
         {
@@ -96,6 +109,35 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 }
             }
 
+            if (selectedDef.HasComp(typeof(CompQuality)))
+            {
+                Widgets.Label(new Rect(x, y, 44f, controlHeight), "품질");
+                x += 44f;
+
+                float qualityWidth = Mathf.Min(150f, Mathf.Max(112f, rect.width * 0.14f));
+                if (Widgets.ButtonText(
+                    new Rect(x, y, qualityWidth, controlHeight),
+                    selectedQuality.GetLabel(),
+                    true,
+                    true,
+                    true,
+                    TextAnchor.MiddleCenter))
+                {
+                    List<FloatMenuOption> options = new List<FloatMenuOption>();
+                    foreach (QualityCategory localQuality in QualityChoices)
+                    {
+                        QualityCategory quality = localQuality;
+                        options.Add(new FloatMenuOption(
+                            quality.GetLabel(),
+                            delegate { onQualitySelected?.Invoke(quality); }));
+                    }
+
+                    Find.WindowStack.Add(new FloatMenu(options));
+                }
+
+                x += qualityWidth + 16f;
+            }
+
             if (selectedDef.category == ThingCategory.Item && selectedDef.stackLimit > 1)
             {
                 Widgets.Label(new Rect(x, y, 44f, controlHeight), "수량");
@@ -148,7 +190,10 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 int requestedCount = selectedDef.category == ThingCategory.Item && selectedDef.stackLimit > 1
                     ? stackCount
                     : 1;
-                onPlace?.Invoke(selectedDef, selectedStuff, requestedCount);
+                QualityCategory? requestedQuality = selectedDef.HasComp(typeof(CompQuality))
+                    ? (QualityCategory?)selectedQuality
+                    : null;
+                onPlace?.Invoke(selectedDef, selectedStuff, requestedCount, requestedQuality);
             }
         }
     }
