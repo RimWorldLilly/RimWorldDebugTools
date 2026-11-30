@@ -31,12 +31,15 @@
 ## 3. 현재 상태 (2026-11-30)
 
 - 저장소는 2026-11-30에 생성된 신규 저장소였으며, 기존 구현을 유지할 필요가 없어 새 설계로 시작했다.
-- **C# 첫 구현 묶음 완료:** 모드 메타데이터, 메인 버튼 Def, 맵 전용 버튼 Worker, 전체화면 MainTabWindow, 객체 카탈로그, 검색/그리드 UI, 하단 재료/수량 설정, net10.0 프로젝트와 Build.bat을 추가했다.
-- 현재 표시 카테고리는 구조물(Building), 아이템(Item), 식물(Plant)이다. 로드된 ThingDef에서 동적으로 채우며 다른 모드의 Def도 포함한다.
-- 객체 타일 선택, 이름/DefName 검색, 자동 줄바꿈, 세로 ScrollView, MadeFromStuff 재료 선택, stackLimit이 1보다 큰 아이템의 1~100,000,000 수량 설정 UI까지 구현했다.
-- **아직 실제 지도 스폰/배치 동작은 구현하지 않았다.** 현재 '배치' 버튼과 Designator, PawnKindDef/TerrainDef의 전용 생성 처리는 다음 구현 범위다. 현재 UI에서 선택/속성 설정만 가능하다.
-- 컴파일 및 게임 실행 검증은 아직 하지 않았다. 빌드 파일은 작성했으나 RimWorld 1.7 설치 환경에서 실행 결과를 확인하지 못했다.
-- 이번 구현 기록: `docs/HANDOFF/2026-11-30-003-first-csharp-ui.md`
+- **C# 구현 1차(UI) 완료:** 모드 메타데이터, 메인 버튼 Def/Worker, 전체화면 MainTabWindow, 객체 카탈로그, 검색/그리드, 하단 재료/수량 설정, net10.0 프로젝트와 Build.bat을 추가했다.
+- **C# 구현 2차(지도 배치) 완료:** 하단 '배치' 버튼, SpawnRequest, Designator_DebugPlace, ThingSpawnHandler, SpawnBatchQueue를 추가했다. 선택 객체의 프리뷰, 셀 유효성 검사, 완성된 Thing 직접 생성 및 반복 배치가 연결되었다.
+- 현재 표시 카테고리는 구조물(Building), 아이템(Item), 식물(Plant)이다. 로드된 ThingDef에서 동적으로 채우며 다른 모드의 Def도 포함한다. 추상 Thing 클래스는 카탈로그에서 제외한다.
+- 객체 타일 선택, 이름/DefName 검색, 자동 줄바꿈, 세로 ScrollView, MadeFromStuff 재료 선택, stackLimit이 1보다 큰 아이템의 1~100,000,000 수량 UI까지 구현했다.
+- 구조물/식물은 `GenSpawn.CanSpawnAt` 및 PlaceWorker 검증 후 완성된 Thing을 직접 스폰한다. 구조물은 기본 회전 키를 지원한다. 아이템은 Near 배치로 stackLimit 이하 스택을 처리한다.
+- 아이템 생성 큐는 프레임당 최대 8개 스택을 시도하고, 배치된 실제 수량을 추적한다. 공간 부족 시 남은 수량과 함께 중단하며 우클릭/Escape로 취소하면 생성량/남은 양을 보고한다.
+- **미구현:** PawnKindDef 생명체, TerrainDef 지형, 기타 특수 생성기, 예상 스택 대량 확인 대화상자, 다국어 keyed 번역, 게임 내 UI/생성 테스트.
+- 컴파일 및 게임 실행 검증은 아직 하지 않았다. 이 작업 환경에는 `dotnet` CLI와 RimWorld 설치 DLL이 없어 컴파일을 실행할 수 없었다. 사용자의 게임 환경에서 Build.bat 실행이 필요하다.
+- 이번 구현 기록: `docs/HANDOFF/2026-11-30-004-map-placement.md`
 
 ## 4. 확정된 UI 요구사항
 
@@ -139,17 +142,22 @@ AI_CONTEXT.md
 - 다량 생성은 단일 GUI 이벤트에서 수십만~백만 개 Thing을 생성하지 않는다. 스택 단위로 큐에 넣고 제한된 수량씩 처리하며 취소와 진행 상태를 제공한다.
 - 주변에 배치 공간이 부족하면 생성 가능한 만큼만 완료하고 실제 생성량/남은 수량을 알려준다. 맵 수용량을 넘는다고 무한 반복하거나 게임을 정지시키지 않는다.
 - 큰 수량을 실행하기 전 예상 스택 수를 알려주고, 대량 생성은 확인을 받는다.
-- 현재는 수량 UI만 구현되어 있다. 위 규칙은 실제 스폰 구현 시 반드시 따라야 할 요구사항이며, 아직 동작하는 생성 큐가 있다는 뜻은 아니다.
+- 현재 아이템 생성 큐는 프레임당 최대 8개 스택을 처리한다. 각 스택은 `min(remainingCount, stackLimit)`으로 만든다.
+- `GenPlace.TryPlaceThing`의 placedAction 콜백으로 기존 스택에 병합된 수량까지 집계해 실제 생성량을 계산한다.
+- 큐는 공간 부족 시 남은 수량을 보고하고 중단한다. 우클릭/Escape로 Designator가 해제되면 이미 생성한 수량과 남은 수량을 보고하고 취소한다.
+- 큰 수량 생성 전 예상 스택 수를 보여 주는 확인 대화상자는 아직 구현하지 않았다.
 
 ## 9. 배치 UX
 
-**구현 상태: 미구현.** 다음 단계에서 아래 동작을 실제 코드로 연결한다.
+**구현 상태: 기본 ThingDef 배치 코드 완료, 실제 게임 검증 미완료.**
 
-- '배치'를 누르면 디버그 메인 탭을 닫고 사용자 정의 `Designator_Place` 계열 배치 모드를 선택한다.
-- 맵 위에 배치 프리뷰를 보여주고, 유효한 셀을 클릭하면 선택된 객체를 즉시 생성한다.
-- 배치 모드는 반복 배치를 허용하며 Escape로 취소할 수 있도록 한다.
-- 아이템은 `GenPlace.TryPlaceThing`의 Near 배치를 활용한다. 구조물은 회전, GenSpawn/PlaceWorker 검증을 적용한다.
-- 실패한 셀은 사유를 보여주고 게임의 기존 맵 입력/선택 체계를 최대한 보존한다.
+- '배치'를 누르면 디버그 메인 탭을 닫고 `Designator_DebugPlace`를 `Find.DesignatorManager.Select`로 선택한다.
+- `Designator_DebugPlace`는 `Designator_Place`를 상속하고, 기본 구조물 전용 SelectedUpdate 프리뷰 대신 ThingDef 공통 `GhostDrawer.DrawGhostThing` 프리뷰를 직접 그린다.
+- 유효한 셀을 클릭하면 구조물/식물을 ThingMaker + GenSpawn으로 즉시 생성한다. 청사진/건설 프레임은 생성하지 않는다.
+- 구조물의 회전 단축키, GenSpawn.CanSpawnAt 및 PlaceWorker.AllowsPlacing/PostPlace 호출을 적용한다.
+- 아이템은 SpawnBatchQueue가 GenPlace.TryPlaceThing(Near)으로 배치한다. 각 생성 스택의 수량은 stackLimit 이하이고, 프레임당 최대 8개 스택을 처리한다.
+- 배치 모드는 반복 배치를 허용한다. 우클릭/Escape로 해제 시 진행 중인 아이템 큐를 취소하고 결과를 보고한다.
+- 실제 맵에서 프리뷰, 회전, PlaceWorker, WipeMode 및 대량 스택 동작은 아직 테스트하지 않았다.
 
 ## 10. 빌드 원칙
 
@@ -173,10 +181,10 @@ AI_CONTEXT.md
 
 ## 12. 다음 작업
 
-1. 사용자 정의 배치 Designator를 구현해 선택한 ThingDef를 마우스 위치에서 미리보기하고, 유효한 셀 클릭 시 완성된 Thing을 생성한다.
-2. 구조물의 회전/배치 검증, 아이템의 Near 배치 및 재료 적용을 연결한다.
-3. 수량 요청을 stackLimit 단위로 나누는 안전한 대량 스폰 큐와 진행/취소/실패 보고를 구현한다.
-4. 생명체(PawnKindDef/PawnGenerator), 지형(TerrainDef), 기타 특수 객체의 전용 Provider/Handler를 추가한다.
-5. 사용자 PC의 RimWorld 1.7 설치 환경에서 Build.bat을 실행하고 오류를 수정한다.
-6. 실제 게임에서 메인 버튼의 맵/세계지도 표시 조건, 전체화면 UI, 아이콘 없는 Def, 재료, 수량 입력과 스폰을 검증한다.
+1. 사용자 PC의 RimWorld 1.7 설치 환경에서 Build.bat을 실행해 컴파일 오류를 수정한다.
+2. 실제 게임에서 버튼 표시 조건, 전체화면 UI, 아이콘 없는 Def, 재료 선택, 구조물/식물 프리뷰와 직접 생성, 회전, PlaceWorker를 검증한다.
+3. 아이템 1개/stackLimit 경계/다중 스택/부분 병합/공간 부족/Escape 취소를 테스트한다.
+4. 예상 스택 수가 큰 요청에 대한 확인 대화상자 및 안전 상한/경고 정책을 추가한다.
+5. 생명체(PawnKindDef/PawnGenerator), 지형(TerrainDef), 기타 특수 객체의 전용 Provider/Handler를 추가한다.
+6. 구조물 세부 카테고리(DesignationCategoryDef), 아이템 세부 카테고리(ThingCategoryDef), 다국어 keyed 번역을 추가한다.
 7. 이후 모든 구현 요청에서도 AI_CONTEXT.md와 새 HANDOFF 문서를 함께 갱신한다.
