@@ -44,6 +44,8 @@
 - 이번 구현 기록: `docs/HANDOFF/2026-11-30-005-spawnrequest-name-collision.md`
 - 이번 빌드 오류 수정 기록: `docs/HANDOFF/2026-11-30-006-namespace-and-extension-errors.md`
 - 이번 카테고리 트리 구현 기록: `docs/HANDOFF/2026-11-30-007-hierarchical-category-tree.md`
+- 카테고리 트리 첫 빌드에서 `ObjectCategoryTree.cs`의 `oldFont`/`oldAnchor` 지역변수 범위 오류(CS0103 4건)가 보고되었다. 두 변수를 행 단위 블록에서 선언하도록 옮겼으며, 수정 후 재빌드는 아직 확인되지 않았다.
+- 이번 변수 범위 수정 기록: `docs/HANDOFF/2026-11-30-008-category-tree-variable-scope.md`
 
 ## 4. 확정된 UI 요구사항
 
