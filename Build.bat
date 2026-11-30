@@ -18,6 +18,7 @@ if errorlevel 1 (
 
 set "MOD_ROOT=%~dp0"
 set "GAME_ROOT=%~dp0..\.."
+if defined RIMWORLD_DIR set "GAME_ROOT=%RIMWORLD_DIR%"
 if not exist "%GAME_ROOT%\Assembly-CSharp.dll" (
     echo ERROR: Could not find "%GAME_ROOT%\Assembly-CSharp.dll".
     echo Set GameRoot when invoking dotnet build if your game is installed elsewhere.
