@@ -52,8 +52,8 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             rootNodes = new List<ObjectCategoryNode>
             {
                 BuildBuildingRoot(buildings),
-                BuildThingCategoryRoot("items", "아이템", items, ThingCategory.Item),
-                BuildThingCategoryRoot("plants", "식물", plants, ThingCategory.Plant)
+                BuildThingCategoryRoot("items", "아이템", items),
+                BuildThingCategoryRoot("plants", "식물", plants)
             };
         }
 
@@ -108,8 +108,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private static ObjectCategoryNode BuildThingCategoryRoot(
             string key,
             string label,
-            List<ThingDef> definitions,
-            ThingCategory thingCategory)
+            List<ThingDef> definitions)
         {
             HashSet<ThingDef> eligible = new HashSet<ThingDef>(definitions);
             HashSet<ThingDef> categorized = new HashSet<ThingDef>();
