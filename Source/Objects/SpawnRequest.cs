@@ -1,3 +1,4 @@
+using RimWorld;
 using Verse;
 
 namespace Lilly.RimWorldDebugTools.Objects
@@ -10,12 +11,18 @@ namespace Lilly.RimWorldDebugTools.Objects
         public ThingDef Definition { get; }
         public ThingDef Stuff { get; }
         public int Count { get; }
+        public QualityCategory? Quality { get; }
 
-        public SpawnRequest(ThingDef definition, ThingDef stuff, int count)
+        public SpawnRequest(
+            ThingDef definition,
+            ThingDef stuff,
+            int count,
+            QualityCategory? quality = null)
         {
             Definition = definition;
             Stuff = stuff;
             Count = count < 1 ? 1 : count > 100000000 ? 100000000 : count;
+            Quality = quality;
         }
     }
 }
