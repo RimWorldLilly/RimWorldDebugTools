@@ -61,7 +61,7 @@
 기준 소스는 위 RimWorldLib 저장소의 Assembly-CSharp 디컴파일 소스다.
 
 - `RimWorld/MainButtonDef.cs`: `workerClass`, `tabWindowClass`, `order`, `buttonVisible`, `validWithoutMap` 등을 제공한다.
-- `RimWorld/MainButtonWorker.cs`: 기본 `Visible`은 지도 존재 여부를 필터링하지 않는다. 따라서 월드맵에서 버튼 자체를 숨기려면 사용자 정의 Worker의 `Visible`에서 `Find.CurrentMap != null` 및 `ProgramState.Playing`을 확인한다.
+- `RimWorld/MainButtonWorker.cs`: 기본 `Visible`은 지도 존재 여부를 필터링하지 않는다. 따라서 월드맵에서 버튼 자체를 숨기려면 사용자 정의 Worker의 `Visible`에서 `Find.CurrentMap != null`, `ProgramState.Playing`, `!WorldRendererUtility.WorldSelected`를 확인한다.
 - `RimWorld/MainTabWindow.cs`: 메인 탭 창은 하단 35px 메인 버튼 바 위에 배치된다. `RequestedTabSize`를 화면 크기에 맞추면 맵 작업 영역 전체를 덮을 수 있다.
 - `Verse/BuildableDef.cs`: `MadeFromStuff`는 `stuffCategories`로 판단한다.
 - `RimWorld/GenStuff.cs`: `AllowedStuffsFor`와 `DefaultStuffFor`를 통해 객체에 허용된 재료를 구할 수 있다.
