@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Verse;
@@ -70,6 +71,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             IReadOnlyList<ObjectCategoryNode> roots,
             ObjectCategoryNode selectedNode,
             HashSet<string> expandedKeys,
+            string searchText,
             ref Vector2 scrollPosition)
         {
             if (outRect.width <= 0f || outRect.height <= 0f || roots == null)
@@ -78,9 +80,18 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             }
 
             List<VisibleRow> rows = new List<VisibleRow>();
+            string query = searchText?.Trim() ?? string.Empty;
+            bool filtering = !string.IsNullOrEmpty(query);
             foreach (ObjectCategoryNode root in roots)
             {
-                AddVisibleRows(root, 0, expandedKeys, rows);
+                if (filtering)
+                {
+                    AddMatchingRows(root, 0, query, rows);
+                }
+                else
+                {
+                    AddVisibleRows(root, 0, expandedKeys, rows);
+                }
             }
 
             float contentWidth = Mathf.Max(1f, outRect.width - 18f);
@@ -193,6 +204,35 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             }
 
             return selectedNode;
+        }
+
+        private static bool AddMatchingRows(
+            ObjectCategoryNode node,
+            int depth,
+            string query,
+            List<VisibleRow> rows)
+        {
+            if (node == null)
+            {
+                return false;
+            }
+
+            bool selfMatches = node.Label?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0;
+            List<VisibleRow> matchingDescendants = new List<VisibleRow>();
+            foreach (ObjectCategoryNode child in node.Children)
+            {
+                AddMatchingRows(child, depth + 1, query, matchingDescendants);
+            }
+
+            bool hasMatchingDescendant = matchingDescendants.Count > 0;
+            if (!selfMatches && !hasMatchingDescendant)
+            {
+                return false;
+            }
+
+            rows.Add(new VisibleRow(node, depth));
+            rows.AddRange(matchingDescendants);
+            return true;
         }
 
         private static void AddVisibleRows(
