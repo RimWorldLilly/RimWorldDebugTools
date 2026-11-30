@@ -40,7 +40,9 @@
 - **미구현:** PawnKindDef 생명체, TerrainDef 지형, 기타 특수 생성기, 예상 스택 대량 확인 대화상자, 다국어 keyed 번역, 게임 내 UI/생성 테스트.
 - 컴파일 및 게임 실행 검증은 아직 하지 않았다. 이 작업 환경에는 `dotnet` CLI와 RimWorld 설치 DLL이 없어 컴파일을 실행할 수 없었다. 사용자의 게임 환경에서 Build.bat 실행이 필요하다.
 - 사용자 환경의 첫 빌드에서 `Designator_DebugPlace.cs`에 `CS0104` 이름 충돌 오류가 보고되었다. `Lilly.RimWorldDebugTools.Objects.SpawnRequest`와 `RimWorld.SpawnRequest`가 충돌한 것으로, 모드 타입을 `ModSpawnRequest` 별칭으로 명시해 수정했으며 수정 후 재빌드 결과는 아직 확인되지 않았다.
+- 두 번째 사용자 빌드에서 확인된 9개 오류는 `Verse.UI`/모드 UI 네임스페이스 이름 가림, `ThingSpawnHandler` 네임스페이스 누락, MainTabWindow의 SpawnRequest 충돌, `Verse.Sound` 확장 메서드 네임스페이스 누락이었다. `Verse.UI` 완전 수식, `ModSpawnRequest` 별칭, Objects/Verse.Sound using을 반영했다. 수정 후 컴파일은 아직 확인되지 않았다.
 - 이번 구현 기록: `docs/HANDOFF/2026-11-30-005-spawnrequest-name-collision.md`
+- 이번 빌드 오류 수정 기록: `docs/HANDOFF/2026-11-30-006-namespace-and-extension-errors.md`
 
 ## 4. 확정된 UI 요구사항
 
