@@ -183,6 +183,7 @@ AI_CONTEXT.md
 - `Source/ModEntry.cs`: 모드 진입점
 - `Source/UI/MainButtonWorker_DebugTools.cs`: 플레이 중 맵 뷰에서만 버튼 표시. `ProgramState.Playing`, `Find.CurrentMap`, `!WorldRendererUtility.WorldSelected` 검사
 - `Source/UI/MainTabWindow_DebugTools.cs`: 창 제목 없이 맵 작업 영역 전체를 덮는 MainTabWindow. '배치'를 누르면 창을 닫고 DebugPlace Designator를 선택
+  - 화면 크기는 `Verse.UI.screenWidth/screenHeight`로 접근하고 모드 `SpawnRequest`는 `ModSpawnRequest` 별칭으로 접근
 - `Source/UI/ObjectCreation/ObjectCategoryProvider.cs`: 구조물/아이템/식물 ThingDef 카탈로그. 추상 Thing 클래스 제외
 - `Source/UI/ObjectCreation/ObjectEntry.cs`: 그리드 항목 모델
 - `Source/UI/ObjectCreation/ObjectGrid.cs`: 60×60px 자동 줄바꿈 그리드 및 그리드 내부 세로 ScrollView
@@ -191,6 +192,7 @@ AI_CONTEXT.md
 - `Source/Objects/SpawnRequest.cs`: 선택 Def/재료/수량 캡처
 - `Source/Objects/ThingSpawnHandler.cs`: 구조물/식물의 생성 유효성 검사, PlaceWorker 검사 및 완성 Thing 직접 스폰
 - `Source/Placement/Designator_DebugPlace.cs`: 프리뷰, 셀 클릭, 구조물 회전, PlaceWorker 프리뷰/검사, 반복 배치
+  - 모드 요청 타입은 `ModSpawnRequest` 별칭 사용, 마우스 셀 API는 `Verse.UI.MouseCell()`, 회전 사운드는 `Verse.Sound` 확장 메서드를 import
 - `Designator_DebugPlace`는 게임의 `RimWorld.SpawnRequest`와 이름이 충돌하지 않도록 모드 요청 타입을 `ModSpawnRequest` 별칭으로 참조한다.
 - `Source/Placement/SpawnBatchQueue.cs`: 아이템을 stackLimit 이하 스택으로 분할하고 프레임당 최대 8개 스택을 Near 배치. 진행/취소/공간 부족/부분 병합 수량 보고
 - `Build.bat`: .NET SDK 10, Assembly-CSharp.dll, UnityStubs.dll 확인 후 Release 빌드
