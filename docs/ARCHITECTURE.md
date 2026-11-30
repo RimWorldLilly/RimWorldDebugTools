@@ -191,6 +191,7 @@ AI_CONTEXT.md
 - `Source/Objects/SpawnRequest.cs`: 선택 Def/재료/수량 캡처
 - `Source/Objects/ThingSpawnHandler.cs`: 구조물/식물의 생성 유효성 검사, PlaceWorker 검사 및 완성 Thing 직접 스폰
 - `Source/Placement/Designator_DebugPlace.cs`: 프리뷰, 셀 클릭, 구조물 회전, PlaceWorker 프리뷰/검사, 반복 배치
+- `Designator_DebugPlace`는 게임의 `RimWorld.SpawnRequest`와 이름이 충돌하지 않도록 모드 요청 타입을 `ModSpawnRequest` 별칭으로 참조한다.
 - `Source/Placement/SpawnBatchQueue.cs`: 아이템을 stackLimit 이하 스택으로 분할하고 프레임당 최대 8개 스택을 Near 배치. 진행/취소/공간 부족/부분 병합 수량 보고
 - `Build.bat`: .NET SDK 10, Assembly-CSharp.dll, UnityStubs.dll 확인 후 Release 빌드
 
@@ -212,6 +213,7 @@ AI_CONTEXT.md
 ### 빌드/테스트 상태
 
 - C# 컴파일: 미실행 (현재 실행 환경에 dotnet CLI 및 RimWorld 1.7 DLL이 없음)
+- 사용자 환경에서 보고된 `CS0104 SpawnRequest` 충돌은 `ModSpawnRequest` 별칭으로 수정했으나, 수정 후 재빌드는 아직 확인되지 않았다.
 - Build.bat: 작성 완료, 사용자 게임 설치 환경에서 실행 필요
 - 게임 내 버튼/전체화면/프리뷰/생성/취소 테스트: 미실행
 
