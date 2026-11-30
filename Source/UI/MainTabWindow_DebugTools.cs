@@ -1,4 +1,4 @@
-using Lilly.RimWorldDebugTools.Objects;
+using ModSpawnRequest = Lilly.RimWorldDebugTools.Objects.SpawnRequest;
 using Lilly.RimWorldDebugTools.Placement;
 using RimWorld.Planet;
 using UnityEngine;
@@ -21,7 +21,7 @@ namespace Lilly.RimWorldDebugTools.UI
         {
             get
             {
-                return new Vector2(UI.screenWidth, UI.screenHeight - 35f);
+                return new Vector2(Verse.UI.screenWidth, Verse.UI.screenHeight - 35f);
             }
         }
 
@@ -43,7 +43,7 @@ namespace Lilly.RimWorldDebugTools.UI
                 return;
             }
 
-            SpawnRequest request = new SpawnRequest(definition, stuff, count);
+            ModSpawnRequest request = new ModSpawnRequest(definition, stuff, count);
             Find.MainTabsRoot.ToggleTab(null, false);
             Find.DesignatorManager.Select(new Designator_DebugPlace(request));
         }
