@@ -1,3 +1,5 @@
+using Lilly.RimWorldDebugTools.Objects;
+using Lilly.RimWorldDebugTools.Placement;
 using UnityEngine;
 using Verse;
 using RimWorld;
@@ -33,6 +35,18 @@ namespace Lilly.RimWorldDebugTools.UI
             closeOnCancel = true;
         }
 
+        private void BeginPlacement(ThingDef definition, ThingDef stuff, int count)
+        {
+            if (definition == null || Find.CurrentMap == null || WorldRendererUtility.WorldSelected)
+            {
+                return;
+            }
+
+            SpawnRequest request = new SpawnRequest(definition, stuff, count);
+            Find.MainTabsRoot.ToggleTab(null, false);
+            Find.DesignatorManager.Select(new Designator_DebugPlace(request));
+        }
+
         public override void DoWindowContents(Rect inRect)
         {
             GUI.color = Color.white;
@@ -55,7 +69,7 @@ namespace Lilly.RimWorldDebugTools.UI
                 inRect.width - 16f,
                 inRect.height - tabBarHeight - 14f);
 
-            objectCreationPage.Draw(pageRect);
+            objectCreationPage.Draw(pageRect, BeginPlacement);
             GUI.color = Color.white;
         }
     }
