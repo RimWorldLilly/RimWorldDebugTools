@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -22,7 +23,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private ObjectCategory previousFilterCategory = ObjectCategory.Buildings;
         private List<ObjectEntry> filteredEntries = new List<ObjectEntry>();
 
-        public void Draw(Rect inRect)
+        public void Draw(Rect inRect, Action<ThingDef, ThingDef, int> onPlace)
         {
             const float settingsHeight = 48f;
             const float categoryFraction = 0.2f;
@@ -60,6 +61,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 selectedDef,
                 selectedStuff,
                 SetSelectedStuff,
+                onPlace,
                 ref stackCount,
                 ref stackCountBuffer);
         }
