@@ -16,6 +16,7 @@ if errorlevel 1 (
     goto :finish
 )
 
+set "MOD_ROOT=%~dp0"
 set "GAME_ROOT=%~dp0..\.."
 if not exist "%GAME_ROOT%\Assembly-CSharp.dll" (
     echo ERROR: Could not find "%GAME_ROOT%\Assembly-CSharp.dll".
@@ -35,7 +36,7 @@ set "BUILD_EXIT_CODE=%ERRORLEVEL%"
 
 if "%BUILD_EXIT_CODE%"=="0" (
     echo.
-    echo Build succeeded: "%~dp01.7\Assemblies\RimWorldDebugTools.dll"
+    echo Build succeeded: "%MOD_ROOT%1.7\Assemblies\RimWorldDebugTools.dll"
 )
 
 :finish
