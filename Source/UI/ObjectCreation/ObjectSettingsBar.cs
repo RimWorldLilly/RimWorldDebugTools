@@ -56,6 +56,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                     if (selectedStuff == null || !allowedStuffs.Contains(selectedStuff))
                     {
                         selectedStuff = GenStuff.DefaultStuffFor(selectedDef);
+                        onStuffSelected?.Invoke(selectedStuff);
                     }
 
                     Widgets.Label(new Rect(x, y, 44f, controlHeight), "재료");
