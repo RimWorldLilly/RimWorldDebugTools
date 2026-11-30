@@ -74,7 +74,7 @@ UI가 DefDatabase를 직접 순회하지 않도록 `ObjectCatalog`가 검색 가
 | 구조물 | `ThingDef` + `ThingCategory.Building` | `BuildableDef.designationCategory` → `DesignationCategoryDef` (구현 완료) |
 | 아이템 | `ThingDef` + `ThingCategory.Item` | `ThingCategoryDef` 부모/자식 트리 (구현 완료) |
 | 생명체 | `PawnKindDef` | 종족/종류 등 |
-| 식물 | `ThingDef` + `ThingCategory.Plant` | 우선 기본 목록, 필요 시 세부 분류 |
+| 식물 | `ThingDef` + `ThingCategory.Plant` | `ThingCategoryDef` 부모/자식 트리 (없으면 미분류 노드) |
 | 기타 | 지도에 생성 가능한 나머지 `ThingDef` | ThingCategory별 |
 
 각 목록은 로드된 DefDatabase를 조회하므로 다른 모드가 추가한 객체도 포함한다. 단, 투사체/모트/일시적 시각효과처럼 일반 맵 객체로 직접 배치하면 안 되는 Def는 기본 목록에서 제외하거나 전용 처리기가 있을 때만 노출한다. 지형(`TerrainDef`)은 별도 생성 경로가 필요하므로 후속 ObjectProvider로 확장한다.
@@ -209,7 +209,6 @@ AI_CONTEXT.md
 ### 아직 구현하지 않은 범위
 
 - PawnKindDef 생명체, TerrainDef 지형, 기타 특수 객체
-- 생명체(PawnKindDef)와 지형(TerrainDef)의 전용 카테고리 및 생성 처리
 - 대량 생성 예상 스택 수 확인 대화상자
 - 언어 키 기반 다국어 번역
 - 실제 게임 내 UI/생성 테스트
