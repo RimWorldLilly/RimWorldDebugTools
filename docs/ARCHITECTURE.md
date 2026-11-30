@@ -63,7 +63,7 @@ XML `MainButtonDef`를 추가한다. 기본 Worker의 `Visible`만으로는 맵�
 
 그리드의 타일 콘텐츠 영역만 세로 ScrollView로 만든다. 검색 입력란과 페이지 하단 속성 바는 스크롤 영역 밖에 두어 스크롤 중에도 고정한다. 세로 스크롤로 그리드의 다음 행들을 볼 수 있어야 하며 가로 스크롤은 제공하지 않는다. 스크롤 콘텐츠 높이는 현재 검색 결과 개수와 계산된 열 수에 따라 동적으로 계산한다. 화면 너비가 변하면 열 수와 행 배치를 다시 계산한다.
 
-검색은 현재 선택된 카테고리 내에서 label/DefName을 우선 대상으로 한다. 검색 중 카테고리 선택은 유지하고, 결과가 없는 경우 빈 상태 안내를 보여 준다.
+왼쪽 카테고리 영역은 독립 세로 ScrollView를 사용하며, 각 노드는 접고 펼칠 수 있다. 들여쓰기 깊이로 상하위 관계를 표시하고, 카테고리명 오른쪽에 해당 노드와 모든 하위 분류에 속한 객체 수를 표시한다. 부모 노드를 선택하면 하위 분류 객체가 모두 그리드에 나타난다. 검색은 현재 선택한 노드의 객체 목록에서 label/DefName을 대상으로 하며, 검색 중 카테고리 선택은 유지한다.
 
 ## 4. 카테고리 데이터
 
@@ -71,15 +71,15 @@ UI가 DefDatabase를 직접 순회하지 않도록 `ObjectCatalog`가 검색 가
 
 | 상위 카테고리 | 데이터 소스 | 세부 분류 |
 |---|---|---|
-| 구조물 | `ThingDef` + `ThingCategory.Building` | `DesignationCategoryDef` |
-| 아이템 | `ThingDef` + `ThingCategory.Item` | `ThingCategoryDef` 트리 |
+| 구조물 | `ThingDef` + `ThingCategory.Building` | `BuildableDef.designationCategory` → `DesignationCategoryDef` (구현 완료) |
+| 아이템 | `ThingDef` + `ThingCategory.Item` | `ThingCategoryDef` 부모/자식 트리 (구현 완료) |
 | 생명체 | `PawnKindDef` | 종족/종류 등 |
 | 식물 | `ThingDef` + `ThingCategory.Plant` | 우선 기본 목록, 필요 시 세부 분류 |
 | 기타 | 지도에 생성 가능한 나머지 `ThingDef` | ThingCategory별 |
 
 각 목록은 로드된 DefDatabase를 조회하므로 다른 모드가 추가한 객체도 포함한다. 단, 투사체/모트/일시적 시각효과처럼 일반 맵 객체로 직접 배치하면 안 되는 Def는 기본 목록에서 제외하거나 전용 처리기가 있을 때만 노출한다. 지형(`TerrainDef`)은 별도 생성 경로가 필요하므로 후속 ObjectProvider로 확장한다.
 
-`ObjectEntry`는 원본 `Def`, 객체 종류, 표시 이름, 아이콘 참조 및 생성 처리기 종류를 보관한다. Def를 문자열로 변환해 다시 조회하지 않고 원본 Def 참조를 유지한다.
+`ObjectEntry`는 원본 ThingDef와 표시 이름/DefName을 보관한다. `ObjectCategoryNode`는 카테고리 키, 표시 이름, 해당 노드와 하위 노드에 포함된 객체 목록, 자식 노드를 보관한다. 왼쪽 트리는 구조물의 `DesignationCategoryDef`와 아이템/식물의 `ThingCategoryDef` 트리를 조립해 표시한다.
 
 ## 5. 하단 속성 바
 
@@ -184,10 +184,12 @@ AI_CONTEXT.md
 - `Source/UI/MainButtonWorker_DebugTools.cs`: 플레이 중 맵 뷰에서만 버튼 표시. `ProgramState.Playing`, `Find.CurrentMap`, `!WorldRendererUtility.WorldSelected` 검사
 - `Source/UI/MainTabWindow_DebugTools.cs`: 창 제목 없이 맵 작업 영역 전체를 덮는 MainTabWindow. '배치'를 누르면 창을 닫고 DebugPlace Designator를 선택
   - 화면 크기는 `Verse.UI.screenWidth/screenHeight`로 접근하고 모드 `SpawnRequest`는 `ModSpawnRequest` 별칭으로 접근
-- `Source/UI/ObjectCreation/ObjectCategoryProvider.cs`: 구조물/아이템/식물 ThingDef 카탈로그. 추상 Thing 클래스 제외
+- `Source/UI/ObjectCreation/ObjectCategoryProvider.cs`: 구조물은 `DesignationCategoryDef`, 아이템/식물은 `ThingCategoryDef` 계층을 사용해 트리 구축. 추상 Thing 클래스 제외
+- `Source/UI/ObjectCreation/ObjectCategoryNode.cs`: 카테고리 노드 모델 및 하위 항목 개수
+- `Source/UI/ObjectCreation/ObjectCategoryTree.cs`: 들여쓰기, 접기/펼치기, 노드별 개수, 독립 세로 ScrollView를 제공하는 왼쪽 트리
 - `Source/UI/ObjectCreation/ObjectEntry.cs`: 그리드 항목 모델
 - `Source/UI/ObjectCreation/ObjectGrid.cs`: 60×60px 자동 줄바꿈 그리드 및 그리드 내부 세로 ScrollView
-- `Source/UI/ObjectCreation/ObjectCreationPage.cs`: 1/5 카테고리 패널, 4/5 검색/그리드, 하단 설정 바 조립
+- `Source/UI/ObjectCreation/ObjectCreationPage.cs`: 1/5 계층형 카테고리 트리, 4/5 검색/그리드, 하단 설정 바 조립
 - `Source/UI/ObjectCreation/ObjectSettingsBar.cs`: MadeFromStuff 재료 선택, 스택 가능한 아이템 수량 UI, '배치' 버튼
 - `Source/Objects/SpawnRequest.cs`: 선택 Def/재료/수량 캡처
 - `Source/Objects/ThingSpawnHandler.cs`: 구조물/식물의 생성 유효성 검사, PlaceWorker 검사 및 완성 Thing 직접 스폰
@@ -207,7 +209,7 @@ AI_CONTEXT.md
 ### 아직 구현하지 않은 범위
 
 - PawnKindDef 생명체, TerrainDef 지형, 기타 특수 객체
-- 구조물/아이템 세부 Def 카테고리 트리
+- 생명체(PawnKindDef)와 지형(TerrainDef)의 전용 카테고리 및 생성 처리
 - 대량 생성 예상 스택 수 확인 대화상자
 - 언어 키 기반 다국어 번역
 - 실제 게임 내 UI/생성 테스트
