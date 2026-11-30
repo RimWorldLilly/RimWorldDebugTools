@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <MainButtonDef>
+    <defName>Lilly_DebugTools</defName>
+    <label>디버그</label>
+    <description>맵 객체를 검색하고 관리하는 디버그 도구를 엽니다.</description>
+    <workerClass>Lilly.RimWorldDebugTools.UI.MainButtonWorker_DebugTools</workerClass>
+    <tabWindowClass>Lilly.RimWorldDebugTools.UI.MainTabWindow_DebugTools</tabWindowClass>
+    <order>99</order>
+    <buttonVisible>true</buttonVisible>
+    <validWithoutMap>false</validWithoutMap>
+    <closesWorldView>true</closesWorldView>
+  </MainButtonDef>
+</Defs>
