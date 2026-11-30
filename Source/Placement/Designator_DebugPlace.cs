@@ -1,7 +1,9 @@
+using Lilly.RimWorldDebugTools.Objects;
 using ModSpawnRequest = Lilly.RimWorldDebugTools.Objects.SpawnRequest;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 
 namespace Lilly.RimWorldDebugTools.Placement
 {
@@ -104,7 +106,7 @@ namespace Lilly.RimWorldDebugTools.Placement
                 return;
             }
 
-            IntVec3 cell = UI.MouseCell();
+            IntVec3 cell = Verse.UI.MouseCell();
             if (cell.InBounds(Map))
             {
                 AcceptanceReport report = CanDesignateCell(cell);
