@@ -69,7 +69,8 @@ namespace Lilly.RimWorldDebugTools.Objects
             ThingDef stuff,
             IntVec3 cell,
             Rot4 rotation,
-            Map map)
+            Map map,
+            QualityCategory? quality)
         {
             AcceptanceReport report = CanPlace(definition, stuff, cell, rotation, map);
             if (!report.Accepted)
@@ -87,6 +88,14 @@ namespace Lilly.RimWorldDebugTools.Objects
             }
 
             Thing thing = ThingMaker.MakeThing(definition, stuff);
+            CompQuality qualityComp = thing.TryGetComp<CompQuality>();
+            if (qualityComp != null && quality.HasValue)
+            {
+                qualityComp.SetQuality(
+                    quality.Value,
+                    new ArtGenerationContext?(ArtGenerationContext.Outsider));
+            }
+
             if (thing.def.CanHaveFaction)
             {
                 thing.SetFactionDirect(Faction.OfPlayer);
