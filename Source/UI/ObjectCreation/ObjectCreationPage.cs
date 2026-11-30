@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -17,6 +18,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private ObjectCategoryNode selectedCategoryNode;
         private ThingDef selectedDef;
         private ThingDef selectedStuff;
+        private QualityCategory selectedQuality = QualityCategory.Normal;
         private int stackCount = 1;
         private string stackCountBuffer = "1";
         private string searchText = string.Empty;
@@ -25,7 +27,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private Vector2 categoryScrollPosition;
         private List<ObjectEntry> filteredEntries = new List<ObjectEntry>();
 
-        public void Draw(Rect inRect, Action<ThingDef, ThingDef, int> onPlace)
+        public void Draw(Rect inRect, Action<ThingDef, ThingDef, int, QualityCategory?> onPlace)
         {
             const float settingsHeight = 48f;
             const float categoryFraction = 0.2f;
@@ -65,6 +67,8 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 selectedDef,
                 selectedStuff,
                 SetSelectedStuff,
+                selectedQuality,
+                SetSelectedQuality,
                 onPlace,
                 ref stackCount,
                 ref stackCountBuffer);
@@ -114,6 +118,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 selectedCategoryNode = updatedSelection;
                 selectedDef = null;
                 selectedStuff = null;
+                selectedQuality = QualityCategory.Normal;
                 stackCount = 1;
                 stackCountBuffer = "1";
                 objectGrid.ResetScroll();
@@ -161,6 +166,11 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             selectedStuff = stuff;
         }
 
+        private void SetSelectedQuality(QualityCategory quality)
+        {
+            selectedQuality = quality;
+        }
+
         private void OnObjectSelected(ThingDef def)
         {
             if (selectedDef == def)
@@ -170,6 +180,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 
             selectedDef = def;
             selectedStuff = null;
+            selectedQuality = QualityCategory.Normal;
             stackCount = 1;
             stackCountBuffer = "1";
         }
