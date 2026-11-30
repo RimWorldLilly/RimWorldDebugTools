@@ -1,3 +1,5 @@
+using Verse;
+
 namespace Lilly.RimWorldDebugTools.Objects
 {
     /// <summary>
