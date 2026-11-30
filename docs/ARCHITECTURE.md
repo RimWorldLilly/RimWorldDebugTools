@@ -89,6 +89,10 @@ UI가 DefDatabase를 직접 순회하지 않도록 `ObjectCatalog`가 검색 가
 
 재료 선택은 실제로 해당 객체에 허용된 `ThingDef`만 포함해야 한다. 이름이 철/은인 모든 Def를 무조건 넣지 않는다.
 
+### 품질 선택
+
+`ThingDef.HasComp(typeof(CompQuality))`가 true인 경우에만 품질 선택기를 표시한다. RimWorld 1.7의 `QualityCategory` 7단계(Awful, Poor, Normal, Good, Excellent, Masterwork, Legendary)를 제공하며 기본값은 Normal이다. `SpawnRequest`에 nullable 품질값을 담아 배치 계층에 전달하고, 생성 직후 `CompQuality.SetQuality`를 호출한다. 아이템 대량 생성에서는 각 스택에 품질을 먼저 적용해 품질이 다른 기존 스택과 잘못 합쳐지지 않도록 한다.
+
 ### 수량 선택
 
 `ThingDef.category == ThingCategory.Item`이고 `stackLimit > 1`인 경우만 수량 설정을 표시한다.
@@ -191,13 +195,13 @@ AI_CONTEXT.md
 - `Source/UI/ObjectCreation/ObjectEntry.cs`: 그리드 항목 모델
 - `Source/UI/ObjectCreation/ObjectGrid.cs`: 60×60px 자동 줄바꿈 그리드 및 그리드 내부 세로 ScrollView
 - `Source/UI/ObjectCreation/ObjectCreationPage.cs`: 1/5 계층형 카테고리 트리, 4/5 검색/그리드, 하단 설정 바 조립
-- `Source/UI/ObjectCreation/ObjectSettingsBar.cs`: MadeFromStuff 재료 선택, 스택 가능한 아이템 수량 UI, '배치' 버튼
-- `Source/Objects/SpawnRequest.cs`: 선택 Def/재료/수량 캡처
-- `Source/Objects/ThingSpawnHandler.cs`: 구조물/식물의 생성 유효성 검사, PlaceWorker 검사 및 완성 Thing 직접 스폰
+- `Source/UI/ObjectCreation/ObjectSettingsBar.cs`: MadeFromStuff 재료 선택, `CompQuality` 존재 시 7단계 품질 선택, 스택 가능한 아이템 수량 UI, '배치' 버튼
+- `Source/Objects/SpawnRequest.cs`: 선택 Def/재료/수량/선택적 품질 캡처
+- `Source/Objects/ThingSpawnHandler.cs`: 구조물/식물의 생성 유효성 검사, PlaceWorker 검사, CompQuality 적용 및 완성 Thing 직접 스폰
 - `Source/Placement/Designator_DebugPlace.cs`: 프리뷰, 셀 클릭, 구조물 회전, PlaceWorker 프리뷰/검사, 반복 배치
   - 모드 요청 타입은 `ModSpawnRequest` 별칭 사용, 마우스 셀 API는 `Verse.UI.MouseCell()`, 회전 사운드는 `Verse.Sound` 확장 메서드를 import
 - `Designator_DebugPlace`는 게임의 `RimWorld.SpawnRequest`와 이름이 충돌하지 않도록 모드 요청 타입을 `ModSpawnRequest` 별칭으로 참조한다.
-- `Source/Placement/SpawnBatchQueue.cs`: 아이템을 stackLimit 이하 스택으로 분할하고 프레임당 최대 8개 스택을 Near 배치. 진행/취소/공간 부족/부분 병합 수량 보고
+- `Source/Placement/SpawnBatchQueue.cs`: 아이템을 stackLimit 이하 스택으로 분할하고 품질을 각 스택에 적용한 뒤 프레임당 최대 8개 스택을 Near 배치. 진행/취소/공간 부족/부분 병합 수량 보고
 - `Build.bat`: .NET SDK 10, Assembly-CSharp.dll, UnityStubs.dll 확인 후 Release 빌드
 
 ### 실제 배치 동작
