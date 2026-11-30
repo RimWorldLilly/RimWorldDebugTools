@@ -30,7 +30,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         public void Draw(Rect inRect, Action<ThingDef, ThingDef, int, QualityCategory?> onPlace)
         {
             const float settingsHeight = 48f;
-            const float categoryFraction = 0.2f;
+            const float categoryFraction = 0.13333334f;
             const float panelGap = 8f;
 
             EnsureInitialCategory();
@@ -97,14 +97,56 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 
             Text.Font = GameFont.Small;
             Widgets.Label(
-                new Rect(rect.x + 8f, rect.y + 6f, rect.width - 16f, 26f),
+                new Rect(rect.x + 8f, rect.y + 4f, rect.width - 16f, 24f),
                 "카테고리");
+
+            GameFont previousFont = Text.Font;
+            TextAnchor previousAnchor = Text.Anchor;
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.MiddleCenter;
+
+            const float actionGap = 4f;
+            const float actionHeight = 22f;
+            float actionX = rect.x + 6f;
+            float actionY = rect.y + 29f;
+            float actionWidth = (rect.width - 12f - actionGap) * 0.5f;
+
+            bool expandAll = Widgets.ButtonText(
+                new Rect(actionX, actionY, actionWidth, actionHeight),
+                "모두 펼치기",
+                true,
+                true,
+                true,
+                TextAnchor.MiddleCenter);
+
+            bool collapseAll = Widgets.ButtonText(
+                new Rect(actionX + actionWidth + actionGap, actionY, actionWidth, actionHeight),
+                "모두 접기",
+                true,
+                true,
+                true,
+                TextAnchor.MiddleCenter);
+
+            Text.Font = previousFont;
+            Text.Anchor = previousAnchor;
+
+            if (expandAll)
+            {
+                ObjectCategoryTree.ExpandAll(
+                    ObjectCategoryProvider.RootNodes,
+                    expandedCategoryKeys);
+            }
+
+            if (collapseAll)
+            {
+                CollapseAllCategories();
+            }
 
             Rect treeRect = new Rect(
                 rect.x + 4f,
-                rect.y + 34f,
+                rect.y + 55f,
                 rect.width - 8f,
-                rect.height - 40f);
+                rect.height - 61f);
 
             ObjectCategoryNode updatedSelection = ObjectCategoryTree.Draw(
                 treeRect,
@@ -124,6 +166,46 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 objectGrid.ResetScroll();
                 InvalidateFilter();
             }
+        }
+
+        private void CollapseAllCategories()
+        {
+            IReadOnlyList<ObjectCategoryNode> roots = ObjectCategoryProvider.RootNodes;
+            ObjectCategoryNode selectedRoot = roots.FirstOrDefault(
+                root => ContainsNode(root, selectedCategoryNode));
+
+            expandedCategoryKeys.Clear();
+
+            // Keep the current selection visible after collapsing the tree.
+            if (selectedRoot != null && selectedCategoryNode != selectedRoot)
+            {
+                selectedCategoryNode = selectedRoot;
+                objectGrid.ResetScroll();
+                InvalidateFilter();
+            }
+        }
+
+        private static bool ContainsNode(ObjectCategoryNode parent, ObjectCategoryNode target)
+        {
+            if (parent == null || target == null)
+            {
+                return false;
+            }
+
+            if (parent == target)
+            {
+                return true;
+            }
+
+            foreach (ObjectCategoryNode child in parent.Children)
+            {
+                if (ContainsNode(child, target))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void DrawObjectPanel(Rect rect)
