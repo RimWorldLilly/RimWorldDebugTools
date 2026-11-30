@@ -187,6 +187,7 @@ AI_CONTEXT.md
 - `Source/UI/ObjectCreation/ObjectCategoryProvider.cs`: 구조물은 `DesignationCategoryDef`, 아이템/식물은 `ThingCategoryDef` 계층을 사용해 트리 구축. 추상 Thing 클래스 제외
 - `Source/UI/ObjectCreation/ObjectCategoryNode.cs`: 카테고리 노드 모델 및 하위 항목 개수
 - `Source/UI/ObjectCreation/ObjectCategoryTree.cs`: 들여쓰기, 접기/펼치기, 노드별 개수, 독립 세로 ScrollView를 제공하는 왼쪽 트리
+  - Text.Font/Text.Anchor 원복용 지역변수는 각 행 렌더링 범위에서 선언해 화살표/라벨 블록 모두에서 사용
 - `Source/UI/ObjectCreation/ObjectEntry.cs`: 그리드 항목 모델
 - `Source/UI/ObjectCreation/ObjectGrid.cs`: 60×60px 자동 줄바꿈 그리드 및 그리드 내부 세로 ScrollView
 - `Source/UI/ObjectCreation/ObjectCreationPage.cs`: 1/5 계층형 카테고리 트리, 4/5 검색/그리드, 하단 설정 바 조립
