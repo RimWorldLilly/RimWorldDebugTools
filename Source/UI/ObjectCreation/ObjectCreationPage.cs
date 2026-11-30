@@ -225,6 +225,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             {
                 selectedDef = null;
                 selectedStuff = null;
+                selectedQuality = QualityCategory.Normal;
                 stackCount = 1;
                 stackCountBuffer = "1";
             }
