@@ -106,21 +106,22 @@ UI가 DefDatabase를 직접 순회하지 않도록 `ObjectCatalog`가 검색 가
 ## 6. 배치 동작
 
 1. 선택된 Entry와 재료/수량을 `SpawnRequest`로 만든다.
-2. '배치' 클릭 시 디버그 메인 탭을 닫는다.
-3. `Find.DesignatorManager.Select`로 사용자 정의 배치 Designator를 선택한다.
-4. Designator는 `Designator_Place` 계열을 기반으로 배치 고스트/마우스 셀/회전 입력을 지원한다.
-5. `CanDesignateCell`에서 지도 범위, 생성 가능성, PlaceWorker 조건 등을 검사한다.
-6. 셀 클릭 시 해당 객체를 즉시 생성한다. 기본적으로 건설 청사진/프레임을 생성하지 않는다.
-7. 반복 배치를 허용하고 Escape로 배치 모드를 종료한다.
+2. 하단 '배치' 클릭 시 디버그 메인 탭을 닫는다.
+3. `Find.DesignatorManager.Select`로 `Designator_DebugPlace`를 선택한다.
+4. Designator는 `Designator_Place` 계열을 상속하지만 ThingDef 공통 `GhostDrawer.DrawGhostThing` 프리뷰를 직접 그려 구조물/아이템/식물에 모두 대응한다.
+5. `CanDesignateCell`에서 지도 범위/안개 상태, `GenSpawn.CanSpawnAt`, PlaceWorker 조건을 검사한다.
+6. 구조물/식물은 `ThingMaker.MakeThing`과 `GenSpawn.Spawn`으로 완성 Thing을 직접 생성한다. 건설 청사진/프레임은 생성하지 않는다.
+7. 아이템은 `SpawnBatchQueue`에서 stackLimit 이하의 스택으로 나누고 `GenPlace.TryPlaceThing`의 Near 배치를 호출한다.
+8. 반복 배치를 허용하고 우클릭/Escape로 배치 모드를 종료한다. 진행 중 큐가 있으면 취소 결과를 보고한다.
 
 ### 생성 처리 분리
 
-- `ThingSpawnHandler`: 일반 ThingDef(구조물/아이템/식물 등)에 대한 Thing 생성, 재료 설정, 스폰을 처리한다.
-- `PawnSpawnHandler`: PawnKindDef에 대해 `PawnGenerator`를 사용한다. Pawn을 일반 `ThingMaker.MakeThing`으로 생성하지 않는다.
-- `SpawnBatchQueue`: 대량 아이템을 stackLimit 단위로 나눠 처리한다. 한 프레임에 모든 스택을 생성하지 않는다.
-- `SpawnValidation`: 배치 셀/재료/객체 유형에 대한 공통 검증을 담당한다.
+- `ThingSpawnHandler`: 구조물/식물의 셀 검증, 재료 검증, PlaceWorker 검사, 완성 Thing 직접 스폰 및 PostPlace 호출.
+- `PawnSpawnHandler`: 아직 미구현. PawnKindDef에 대해 `PawnGenerator`를 사용한다. Pawn을 일반 `ThingMaker.MakeThing`으로 생성하지 않는다.
+- `SpawnBatchQueue`: 구현 완료. 아이템을 stackLimit 이하의 스택으로 나누고 프레임당 최대 8개 스택을 처리한다. `placedAction` 콜백으로 실제 배치/병합 수량을 집계한다.
+- `SpawnValidation`: 아직 별도 파일로 분리하지 않았다. 현재 검증은 `ThingSpawnHandler.CanPlace` 및 `Designator_DebugPlace.CanDesignateCell`에 있다.
 
-구조물은 회전과 PlaceWorker 검증을 적용하고 완성된 Thing을 직접 스폰한다. 아이템은 지정한 셀 주변으로 `GenPlace.TryPlaceThing`을 사용해 배치·스택 병합을 시도한다.
+구조물은 회전과 PlaceWorker 검증을 적용하고 완성된 Thing을 직접 스폰한다. 식물도 ThingDef의 GenSpawn 경로로 직접 스폰한다. 아이템은 지정한 셀 주변으로 `GenPlace.TryPlaceThing`을 사용해 배치·스택 병합을 시도한다. 공간이 부족하면 큐가 중단되고 실제 생성량/남은 양을 알린다.
 
 ## 7. 예상 코드 폴더
 
@@ -181,28 +182,38 @@ AI_CONTEXT.md
 - `Source/RimWorldDebugTools.csproj`: net10.0 및 Assembly-CSharp/UnityStubs 참조
 - `Source/ModEntry.cs`: 모드 진입점
 - `Source/UI/MainButtonWorker_DebugTools.cs`: 플레이 중 맵 뷰에서만 버튼 표시. `ProgramState.Playing`, `Find.CurrentMap`, `!WorldRendererUtility.WorldSelected` 검사
-- `Source/UI/MainTabWindow_DebugTools.cs`: 창 제목 없이 맵 작업 영역 전체를 덮는 MainTabWindow
-- `Source/UI/ObjectCreation/ObjectCategoryProvider.cs`: 현재 구조물/아이템/식물 ThingDef 카탈로그
+- `Source/UI/MainTabWindow_DebugTools.cs`: 창 제목 없이 맵 작업 영역 전체를 덮는 MainTabWindow. '배치'를 누르면 창을 닫고 DebugPlace Designator를 선택
+- `Source/UI/ObjectCreation/ObjectCategoryProvider.cs`: 구조물/아이템/식물 ThingDef 카탈로그. 추상 Thing 클래스 제외
 - `Source/UI/ObjectCreation/ObjectEntry.cs`: 그리드 항목 모델
 - `Source/UI/ObjectCreation/ObjectGrid.cs`: 60×60px 자동 줄바꿈 그리드 및 그리드 내부 세로 ScrollView
-- `Source/UI/ObjectCreation/ObjectCreationPage.cs`: 1/5 카테고리 패널, 4/5 검색/그리드, 하단 설정 바의 조립
-- `Source/UI/ObjectCreation/ObjectSettingsBar.cs`: MadeFromStuff 재료 선택과 스택 가능한 아이템 수량 UI
+- `Source/UI/ObjectCreation/ObjectCreationPage.cs`: 1/5 카테고리 패널, 4/5 검색/그리드, 하단 설정 바 조립
+- `Source/UI/ObjectCreation/ObjectSettingsBar.cs`: MadeFromStuff 재료 선택, 스택 가능한 아이템 수량 UI, '배치' 버튼
+- `Source/Objects/SpawnRequest.cs`: 선택 Def/재료/수량 캡처
+- `Source/Objects/ThingSpawnHandler.cs`: 구조물/식물의 생성 유효성 검사, PlaceWorker 검사 및 완성 Thing 직접 스폰
+- `Source/Placement/Designator_DebugPlace.cs`: 프리뷰, 셀 클릭, 구조물 회전, PlaceWorker 프리뷰/검사, 반복 배치
+- `Source/Placement/SpawnBatchQueue.cs`: 아이템을 stackLimit 이하 스택으로 분할하고 프레임당 최대 8개 스택을 Near 배치. 진행/취소/공간 부족/부분 병합 수량 보고
 - `Build.bat`: .NET SDK 10, Assembly-CSharp.dll, UnityStubs.dll 확인 후 Release 빌드
+
+### 실제 배치 동작
+
+- 구조물/식물: `GenSpawn.CanSpawnAt` 및 PlaceWorker의 `AllowsPlacing` 통과 후 ThingMaker로 객체를 만들고 `GenSpawn.Spawn` 실행. 생성 후 PlaceWorker의 `PostPlace` 호출
+- 아이템: `GenPlace.TryPlaceThing` Near 모드 사용. 큐가 `min(남은 수량, stackLimit)`씩 만들고 프레임당 최대 8개 스택 시도
+- 배치 중 우클릭/Escape로 Designator를 해제하면 큐 취소
+- 아이템 배치 공간이 부족하면 큐 중단 후 실제 생성량과 남은 수량 알림
 
 ### 아직 구현하지 않은 범위
 
-- 실제 배치 버튼, 사용자 정의 Designator 및 맵에 Thing을 스폰하는 코드
-- stackLimit 단위로 대량 수량을 분리·배치하는 큐
-- PawnKindDef, TerrainDef 및 특수 객체용 생성 처리기
-- 언어 키 기반 다국어 번역 및 실제 게임 UI 테스트
-
-현재 UI는 객체 목록 탐색/선택과 생성 전 속성 설정만 할 수 있다. 화면의 설정값으로 실제 지도가 변경되지는 않는다.
+- PawnKindDef 생명체, TerrainDef 지형, 기타 특수 객체
+- 구조물/아이템 세부 Def 카테고리 트리
+- 대량 생성 예상 스택 수 확인 대화상자
+- 언어 키 기반 다국어 번역
+- 실제 게임 내 UI/생성 테스트
 
 ### 빌드/테스트 상태
 
-- C# 컴파일: 미실행
-- Build.bat: 파일 작성 및 경로/SDK 검사 코드 추가, 실제 Windows/RimWorld 설치 환경에서 실행 여부 미확인
-- 게임 내 버튼 및 UI 테스트: 미실행
+- C# 컴파일: 미실행 (현재 실행 환경에 dotnet CLI 및 RimWorld 1.7 DLL이 없음)
+- Build.bat: 작성 완료, 사용자 게임 설치 환경에서 실행 필요
+- 게임 내 버튼/전체화면/프리뷰/생성/취소 테스트: 미실행
 
 ## 10. 검증 단계
 
