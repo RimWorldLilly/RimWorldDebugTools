@@ -66,6 +66,7 @@ namespace Lilly.RimWorldDebugTools.Placement
                 Thing thing = ThingMaker.MakeThing(definition, stuff);
                 thing.stackCount = stackCount;
 
+                int placedFromChunk = 0;
                 Thing lastResult;
                 bool placed = GenPlace.TryPlaceThing(
                     thing,
@@ -73,14 +74,21 @@ namespace Lilly.RimWorldDebugTools.Placement
                     map,
                     ThingPlaceMode.Near,
                     out lastResult,
-                    null,
+                    (placedThing, amount) => placedFromChunk += amount,
                     candidate => candidate.InBounds(map) && !candidate.Fogged(map),
                     null,
                     SearchRadius);
 
-                if (!placed)
+                if (placedFromChunk > 0)
                 {
-                    // An unspawned Thing is only a temporary local object. No map object is left behind.
+                    remainingCount -= placedFromChunk;
+                    placedCount += placedFromChunk;
+                }
+
+                if (!placed || placedFromChunk < stackCount)
+                {
+                    // GenPlace may merge part of a stack before it runs out of free item slots.
+                    // The callback above keeps the reported count accurate in that case.
                     finished = true;
                     Messages.Message(
                         "배치 공간이 부족하여 아이템 생성이 중단되었습니다. 생성: "
@@ -92,8 +100,6 @@ namespace Lilly.RimWorldDebugTools.Placement
                     return;
                 }
 
-                remainingCount -= stackCount;
-                placedCount += stackCount;
                 stacksThisFrame++;
             }
 
