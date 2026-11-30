@@ -1,0 +1,168 @@
+# AI_CONTEXT — RimWorldDebugTools
+
+> 이 문서는 다른 AI나 개발자가 대화 기록 없이도 프로젝트 목적, 현재 상태, 확정된 설계, 작업 규칙을 파악하고 이어서 작업하기 위한 최신 인수인계 문서다. **새 작업 요청을 완료할 때마다 이 파일을 갱신한다.** 요청별 상세 내역은 `docs/HANDOFF/`에 날짜·순번별로 보관한다.
+
+## 1. 프로젝트 기본 정보
+
+- 저장소: https://github.com/RimWorldLilly/RimWorldDebugTools
+- 게임: RimWorld 1.7 전용
+- 모드 표시명: RimWorld Debug Tools
+- Package ID(제안): `lilly.rimworlddebugtools`
+- Assembly: `RimWorldDebugTools.dll`
+- C# Namespace(제안): `Lilly.RimWorldDebugTools`
+- 대상 프레임워크: `.NET 10 / net10.0`
+- 기준 게임 소스: https://github.com/RimWorldLilly/RimWorldLib/tree/main/Assembly-CSharp
+- 빌드 스타일 기준: https://github.com/RimWorldLilly/Cheat-Work/blob/main/Build.bat 및 `Source/CheatWork.csproj`
+
+## 2. 프로젝트 목적
+
+플레이 중인 **실제 맵 화면**에서 객체를 빠르게 검색·선택하고, 배치 전 속성을 지정한 뒤, 지정한 위치에 즉시 생성하는 디버그/관리 모드.
+
+주요 사용 흐름:
+
+1. 현재 맵 하단의 메인 버튼에서 '디버그'를 연다.
+2. 전체 맵 작업 영역을 덮는 디버그 창에서 '객체 생성' 페이지를 연다.
+3. 왼쪽 카테고리에서 종류를 선택하고, 오른쪽 그리드에서 객체를 선택한다.
+4. 하단 설정 영역에서 필요한 재료 또는 아이템 수량을 설정한다.
+5. '배치'를 눌러 맵으로 돌아가고, 유효한 셀을 클릭해 객체를 즉시 생성한다.
+
+디버그 도구이므로 건설 청사진/프레임을 만드는 것이 아니라 완성된 객체를 즉시 생성하는 것을 기본 동작으로 한다.
+
+## 3. 현재 상태 (2026-11-30)
+
+- 저장소는 이번 작업 직전에 생성된 빈 저장소였다(size 0). 기존 코드나 기존 설계는 없다.
+- 이 작업에서는 아키텍처와 인수인계 문서를 먼저 작성한다. **아직 C# 구현, XML Def, 빌드 파일은 작성하지 않았다.**
+- 다음 구현 작업은 이 문서와 `docs/ARCHITECTURE.md`를 기준으로 시작한다.
+- 이번 요청의 기록: `docs/HANDOFF/2026-11-30-001-architecture.md`
+
+## 4. 확정된 UI 요구사항
+
+- 버튼은 플레이 중인 맵이 있을 때만 하단 메인 버튼 영역에 표시한다. 메인 메뉴·세계지도에는 표시하지 않는다.
+- 버튼을 누르면 전체화면 디버그 창을 연다.
+- 별도의 창 제목은 표시하지 않는다.
+- 창 내부 상단에는 디버그 페이지 탭을 둔다. 초기 탭은 '객체 생성' 하나만 만든다.
+- 탭 아래는 페이지 영역이다.
+- 객체 생성 페이지 왼쪽은 전체 너비의 약 1/5, 오른쪽은 약 4/5를 사용한다.
+- 왼쪽은 객체 카테고리 목록, 오른쪽은 선택 카테고리의 객체 그리드다.
+- 그리드 타일은 60×60 픽셀 정사각형이며 아이콘과 이름을 표시한다. 아이콘이 없으면 빈 아이콘 영역으로 처리한다.
+- 검색 입력란을 그리드 위쪽에 배치해 이름/DefName으로 빠르게 찾을 수 있게 한다.
+- 페이지 맨 아래에는 선택 객체의 설정 한 줄을 둔다.
+- 구조물 또는 기타 BuildableDef 중 `MadeFromStuff == true`인 객체만 재료 선택기를 표시한다.
+- 아이템 중 `stackLimit > 1`인 객체만 수량 슬라이더와 숫자 입력을 표시한다. 범위는 1~100,000,000이다.
+
+## 5. 게임 API에서 확인한 설계 근거
+
+기준 소스는 위 RimWorldLib 저장소의 Assembly-CSharp 디컴파일 소스다.
+
+- `RimWorld/MainButtonDef.cs`: `workerClass`, `tabWindowClass`, `order`, `buttonVisible`, `validWithoutMap` 등을 제공한다.
+- `RimWorld/MainButtonWorker.cs`: 기본 `Visible`은 지도 존재 여부를 필터링하지 않는다. 따라서 월드맵에서 버튼 자체를 숨기려면 사용자 정의 Worker의 `Visible`에서 `Find.CurrentMap != null` 및 `ProgramState.Playing`을 확인한다.
+- `RimWorld/MainTabWindow.cs`: 메인 탭 창은 하단 35px 메인 버튼 바 위에 배치된다. `RequestedTabSize`를 화면 크기에 맞추면 맵 작업 영역 전체를 덮을 수 있다.
+- `Verse/BuildableDef.cs`: `MadeFromStuff`는 `stuffCategories`로 판단한다.
+- `RimWorld/GenStuff.cs`: `AllowedStuffsFor`와 `DefaultStuffFor`를 통해 객체에 허용된 재료를 구할 수 있다.
+- `Verse/ThingMaker.cs`: `ThingMaker.MakeThing(def, stuff)`로 Thing을 만들며, 필수 재료가 없으면 기본 재료를 대입한다.
+- `Verse/GenSpawn.cs`: `GenSpawn.Spawn`으로 지도에 Thing을 즉시 스폰한다.
+- `Verse/GenPlace.cs`: 아이템은 `GenPlace.TryPlaceThing`을 이용해 지정 위치 주변에 배치하고 기존 스택과 합칠 수 있다.
+- `Verse/Thing.cs`: 맵 스폰 시 `stackCount > def.stackLimit`이면 초과분을 잘라낸다. 1억을 단일 Thing의 stackCount로 설정하면 안 된다.
+- `Verse/Designator.cs`, `Verse/DesignatorManager.cs`, `RimWorld/Designator_Place.cs`: 선택된 배치 도구가 마우스 셀, 고스트 프리뷰, 셀 유효성 및 단일 셀 클릭을 처리하는 기본 구조다.
+
+## 6. 목표 코드 구조
+
+```
+About/
+  About.xml
+1.7/
+  Assemblies/
+Source/
+  RimWorldDebugTools.csproj
+  ModEntry.cs
+  UI/
+    MainButtonWorker_DebugTools.cs
+    MainTabWindow_DebugTools.cs
+    ObjectCreation/
+      ObjectCreationPage.cs
+      ObjectCategoryProvider.cs
+      ObjectEntry.cs
+      ObjectGrid.cs
+      ObjectSettingsBar.cs
+  Objects/
+    IObjectProvider.cs
+    ObjectCatalog.cs
+    SpawnRequest.cs
+    IObjectSpawnHandler.cs
+    ThingSpawnHandler.cs
+    PawnSpawnHandler.cs
+  Placement/
+    Designator_DebugPlace.cs
+    SpawnBatchQueue.cs
+    SpawnValidation.cs
+Languages/
+  English/Keyed/
+  Korean/Keyed/
+docs/
+  ARCHITECTURE.md
+  HANDOFF/
+    YYYY-MM-DD-NNN-<topic>.md
+Build.bat
+AI_CONTEXT.md
+```
+
+이 구조는 설계 기준이다. 구현 중 실제 API와 필요성에 맞게 파일을 합치거나 분리할 수 있지만 UI, 객체 검색, 생성, 배치의 책임은 서로 분리한다.
+
+## 7. 카테고리 및 객체 검색 기준
+
+왼쪽 목록은 하드코딩된 객체 목록 대신 게임 Def 데이터에서 동적으로 구성한다.
+
+- 구조물: `ThingDef.category == ThingCategory.Building`. 세부 분류는 `DesignationCategoryDef`를 우선 사용한다.
+- 아이템: `ThingDef.category == ThingCategory.Item`. 세부 분류는 `ThingCategoryDef`의 부모/자식 트리를 사용한다.
+- 생명체: `PawnKindDef`를 별도 객체 유형으로 취급하고 `PawnGenerator` 계열 API로 생성한다. 일반 `ThingMaker.MakeThing`으로 Pawn을 생성하지 않는다.
+- 식물: `ThingDef.category == ThingCategory.Plant`.
+- 기타: 맵에 안전하게 스폰할 수 있는 나머지 ThingDef를 별도 그룹으로 제공한다.
+- 지형(TerrainDef)은 ThingDef와 생성 방식이 다르므로 추후 별도 객체 유형/배치 처리기로 추가한다.
+
+모드가 추가한 Def도 로드된 DefDatabase를 기준으로 자동 검색되도록 한다. 스폰할 수 없는 이펙트/투사체 등은 일반 지도 객체 목록에 무조건 노출하지 말고 타입별 생성 가능성을 검증한다.
+
+## 8. 생성 및 수량 안전 규칙
+
+- 재료가 필요한 객체는 `BuildableDef.MadeFromStuff`를 기준으로 판단하고 `GenStuff.AllowedStuffsFor` 결과만 선택지에 넣는다.
+- 구조물은 배치 유효성 및 PlaceWorker 조건을 확인한 후 완성된 Thing을 직접 스폰한다. 청사진/건설 프레임으로 바꾸지 않는다.
+- 아이템 수량 입력의 의미는 '이번 배치 작업으로 생성할 총 단위 수'다.
+- 각 생성 Thing의 `stackCount`는 반드시 `ThingDef.stackLimit` 이하로 유지한다.
+- 다량 생성은 단일 GUI 이벤트에서 수십만~백만 개 Thing을 생성하지 않는다. 스택 단위로 큐에 넣고 제한된 수량씩 처리하며 취소와 진행 상태를 제공한다.
+- 주변에 배치 공간이 부족하면 생성 가능한 만큼만 완료하고 실제 생성량/남은 수량을 알려준다. 맵 수용량을 넘는다고 무한 반복하거나 게임을 정지시키지 않는다.
+- 큰 수량을 실행하기 전 예상 스택 수를 알려주고, 대량 생성은 확인을 받는다.
+
+## 9. 배치 UX
+
+- '배치'를 누르면 디버그 메인 탭을 닫고 사용자 정의 `Designator_Place` 계열 배치 모드를 선택한다.
+- 맵 위에 배치 프리뷰를 보여주고, 유효한 셀을 클릭하면 선택된 객체를 즉시 생성한다.
+- 배치 모드는 반복 배치를 허용하며 Escape로 취소할 수 있도록 한다.
+- 아이템은 `GenPlace.TryPlaceThing`의 Near 배치를 활용한다. 구조물은 회전, GenSpawn/PlaceWorker 검증을 적용한다.
+- 실패한 셀은 사유를 보여주고 게임의 기존 맵 입력/선택 체계를 최대한 보존한다.
+
+## 10. 빌드 원칙
+
+- .NET SDK 10, `net10.0`.
+- 출력: `1.7/Assemblies/RimWorldDebugTools.dll`.
+- 기본 게임 경로는 모드 폴더에서 두 단계 위(`RimWorld\Mods\<Mod>\..\..\`)로 찾고, 필요하면 `RIMWORLD_DIR` 또는 MSBuild `GameRoot` 속성으로 재정의한다.
+- 기준 참조는 RimWorld 1.7의 `Assembly-CSharp.dll`, `UnityStubs.dll`. 1.7에서 존재하지 않는 `UnityEngine.CoreModule.dll`을 참조하지 않는다.
+- 사용자가 제공한 Cheat Work 프로젝트는 `net10.0`, Assembly-CSharp + UnityStubs 참조, `dotnet build` 방식이다. 이 프로젝트는 초기 기능에 Harmony 패치가 필요하지 않으므로 Harmony를 필수 의존성으로 추가하지 않는다.
+- 게임 DLL 및 Harmony DLL을 모드 폴더로 복사/배포하지 않는다.
+- 빌드 스크립트는 빌드 전 필요한 DLL 경로를 확인하고, 실제 빌드 오류 코드를 반환한다.
+
+## 11. 작업 규칙
+
+1. 사용자의 요구사항을 우선한다. UI/동작을 임의로 바꾸기 전에 근거와 영향부터 설명한다.
+2. RimWorld 1.7 API는 `RimWorldLilly/RimWorldLib` 소스 또는 설치된 1.7 DLL을 확인하고 사용한다. 구버전 Unity/1.6 API를 그대로 가져오지 않는다.
+3. 빌드/실행 검증을 하지 않았다면 성공했다고 쓰지 않는다. 검증한 항목과 미검증 항목을 분리해 기록한다.
+4. 각 요청 종료 시 `AI_CONTEXT.md`를 현재 상태로 갱신하고, `docs/HANDOFF/YYYY-MM-DD-NNN-<topic>.md` 파일을 추가한다.
+5. 변경한 파일, 주요 설계 결정, 빌드/테스트 결과, 남은 작업을 인수인계 문서에 기록한다.
+6. 코드 작업 전에는 관련 게임 소스의 실제 시그니처를 확인한다. API 추측으로 코드를 작성하지 않는다.
+
+## 12. 다음 작업
+
+1. 이 설계를 기준으로 사용자 피드백을 반영한다.
+2. 승인된 UI/생성 동작으로 모드 폴더와 `About.xml`, 프로젝트 파일, Build.bat의 뼈대를 만든다.
+3. 메인 버튼 표시 조건과 전체화면 `MainTabWindow`를 먼저 빌드한다.
+4. 객체 카탈로그/검색/그리드/하단 속성 설정을 구현한다.
+5. 배치 Designator와 생성 서비스, 대량 스택 처리 큐를 구현한다.
+6. 빌드 후 실제 RimWorld 1.7에서 버튼 표시, 창 크기, 객체 생성, 저장/불러오기 및 대량 수량을 검증한다.
