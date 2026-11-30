@@ -62,7 +62,8 @@ namespace Lilly.RimWorldDebugTools.Placement
 
             while (remainingCount > 0 && stacksThisFrame < MaxStacksPerFrame)
             {
-                int stackCount = System.Math.Min(remainingCount, definition.stackLimit);
+                int stackLimit = System.Math.Max(1, definition.stackLimit);
+                int stackCount = System.Math.Min(remainingCount, stackLimit);
                 Thing thing = ThingMaker.MakeThing(definition, stuff);
                 thing.stackCount = stackCount;
 
