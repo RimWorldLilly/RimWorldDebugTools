@@ -34,7 +34,7 @@
 - **C# 구현 1차(UI) 완료:** 모드 메타데이터, 메인 버튼 Def/Worker, 전체화면 MainTabWindow, 객체 카탈로그, 검색/그리드, 하단 재료/수량 설정, net10.0 프로젝트와 Build.bat을 추가했다.
 - **C# 구현 2차(지도 배치) 완료:** 하단 '배치' 버튼, SpawnRequest, Designator_DebugPlace, ThingSpawnHandler, SpawnBatchQueue를 추가했다. 선택 객체의 프리뷰, 셀 유효성 검사, 완성된 Thing 직접 생성 및 반복 배치가 연결되었다.
 - 현재 상위 카테고리는 구조물(Building), 아이템(Item), 식물(Plant)이다. 왼쪽은 접고 펼치는 계층형 트리이며, 구조물은 `DesignationCategoryDef`, 아이템과 식물은 `ThingCategoryDef`의 실제 부모/자식 트리를 따라 하위 분류를 만든다. 모든 노드는 자신과 하위 노드에 포함된 객체 수를 표시한다. 분류가 없는 객체는 `분류되지 않음`에 모은다. 로드된 ThingDef를 기준으로 다른 모드의 Def도 포함하며 추상 Thing 클래스는 제외한다.
-- 접기/펼치기와 들여쓰기가 적용된 왼쪽 카테고리 트리(별도 세로 스크롤, 카테고리별 개수), 객체 타일 선택, 이름/DefName 검색, 자동 줄바꿈, 그리드 세로 ScrollView, MadeFromStuff 재료 선택, stackLimit이 1보다 큰 아이템의 1~100,000,000 수량 UI까지 구현했다.
+- 접기/펼치기와 들여쓰기가 적용된 왼쪽 카테고리 트리(별도 세로 스크롤, 카테고리별 개수), 객체 타일 선택, 이름/DefName 검색, 자동 줄바꿈, 그리드 세로 ScrollView, MadeFromStuff 재료 선택, `CompQuality`가 있는 객체의 품질 선택, stackLimit이 1보다 큰 아이템의 1~100,000,000 수량 UI까지 구현했다.
 - 구조물/식물은 `GenSpawn.CanSpawnAt` 및 PlaceWorker 검증 후 완성된 Thing을 직접 스폰한다. 구조물은 기본 회전 키를 지원한다. 아이템은 Near 배치로 stackLimit 이하 스택을 처리한다.
 - 아이템 생성 큐는 프레임당 최대 8개 스택을 시도하고, 배치된 실제 수량을 추적한다. 공간 부족 시 남은 수량과 함께 중단하며 우클릭/Escape로 취소하면 생성량/남은 양을 보고한다.
 - **미구현:** PawnKindDef 생명체, TerrainDef 지형, 기타 특수 생성기, 예상 스택 대량 확인 대화상자, 다국어 keyed 번역, 게임 내 UI/생성 테스트.
@@ -46,6 +46,8 @@
 - 이번 카테고리 트리 구현 기록: `docs/HANDOFF/2026-11-30-007-hierarchical-category-tree.md`
 - 카테고리 트리 첫 빌드에서 `ObjectCategoryTree.cs`의 `oldFont`/`oldAnchor` 지역변수 범위 오류(CS0103 4건)가 보고되었다. 두 변수를 행 단위 블록에서 선언하도록 옮겼으며, 수정 후 재빌드는 아직 확인되지 않았다.
 - 이번 변수 범위 수정 기록: `docs/HANDOFF/2026-11-30-008-category-tree-variable-scope.md`
+- 무기/의류 등 `CompQuality`가 있는 Def에 품질 선택 UI를 추가하고, 선택한 `QualityCategory`를 SpawnRequest에 담아 단일 객체/아이템 배치 큐의 모든 스택 생성 시 `CompQuality.SetQuality`로 적용했다. 품질 미지원 Def에는 품질 UI/값을 전달하지 않는다.
+- 이번 품질 선택 구현 기록: `docs/HANDOFF/2026-11-30-009-quality-selection.md`
 
 ## 4. 확정된 UI 요구사항
 
