@@ -1,0 +1,181 @@
+# RimWorld Debug Tools — 아키텍처 초안
+
+## 1. 전체 구성
+
+이 모드는 게임의 Def 목록을 읽는 **객체 카탈로그**, 이를 보여 주는 **객체 생성 UI**, 실제 지도 생성과 입력을 처리하는 **배치/생성 계층**을 분리한다.
+
+```text
+MainButtonDef (하단 '디버그' 버튼)
+  └─ MainButtonWorker_DebugTools
+       └─ MainTabWindow_DebugTools (맵 작업 영역 전체)
+            ├─ 내부 페이지 탭: 객체 생성
+            └─ ObjectCreationPage
+                 ├─ 카테고리 패널 (화면 너비 약 20%)
+                 ├─ 검색 + 60×60 ObjectGrid (약 80%)
+                 └─ ObjectSettingsBar (하단 한 줄)
+                      └─ 배치 요청 → Designator_DebugPlace
+                                      └─ SpawnRequest
+                                           ├─ ThingSpawnHandler
+                                           ├─ PawnSpawnHandler
+                                           └─ SpawnBatchQueue
+```
+
+## 2. 게임 UI에 연결하는 방법
+
+### 하단 버튼
+
+XML `MainButtonDef`를 추가한다. 기본 Worker의 `Visible`만으로는 맵이 없는 화면에서 버튼을 숨길 수 없다. 사용자 정의 `MainButtonWorker_DebugTools`를 사용하고 다음 조건을 만족할 때만 표시한다.
+
+- `Current.ProgramState == ProgramState.Playing`
+- `Find.CurrentMap != null`
+- 기본 `Visible` 조건도 유지한다.
+
+이로써 메인 메뉴와 세계지도 상태에서는 버튼이 보이지 않고, 플레이 중인 실제 맵에서만 표시된다.
+
+### 전체화면 창
+
+게임 소스의 `MainTabWindow`는 `Window`를 상속하며 기본 배치가 화면 아래쪽의 35px 메인 버튼 바 위에 정렬된다. 따라서 `RequestedTabSize`를 다음 크기로 반환한다.
+
+- Width: `UI.screenWidth`
+- Height: `UI.screenHeight - 35f`
+
+이 경우 창은 x=0, y=0에서 시작하며 하단 메인 버튼 바를 가리지 않는다. 메인 탭 기본 설정을 사용하므로 별도 창 제목과 닫기 버튼은 표시하지 않는다.
+
+창의 `DoWindowContents` 내부에서 직접 그리는 상단 페이지 탭과 페이지 본문은 모드 전용 UI다. 게임의 기존 Architect/Work 탭을 추가로 생성하거나 월드맵 UI를 수정하지 않는다.
+
+## 3. 객체 생성 페이지 레이아웃
+
+페이지 영역을 다음처럼 나눈다.
+
+| 영역 | 배치 |
+|---|---|
+| 상단 내부 탭 바 | 높이 약 36px, 현재 '객체 생성' 하나 |
+| 왼쪽 카테고리 패널 | 페이지 콘텐츠 너비의 약 20% |
+| 오른쪽 객체 영역 | 나머지 약 80% |
+| 검색 입력 | 오른쪽 객체 영역 상단 |
+| 객체 그리드 | 60×60px 타일, 화면 너비에 따라 열 수 자동 계산 |
+| 하단 속성 바 | 선택 객체 설정과 '배치' 버튼 |
+
+타일은 아이콘과 이름을 함께 표시한다. 아이콘이 `null`이거나 `BaseContent.BadTex`인 경우 아이콘을 그리지 않고 이름만 표시한다. 긴 이름은 두 줄/말줄임 처리한다. 마우스 오버 시 DefName과 설명을 툴팁으로 제공할 수 있다.
+
+검색은 현재 선택된 카테고리 내에서 label/DefName을 우선 대상으로 한다. 검색 중 카테고리 선택은 유지하고, 결과가 없는 경우 빈 상태 안내를 보여 준다.
+
+## 4. 카테고리 데이터
+
+UI가 DefDatabase를 직접 순회하지 않도록 `ObjectCatalog`가 검색 가능한 `ObjectEntry` 목록을 만든다.
+
+| 상위 카테고리 | 데이터 소스 | 세부 분류 |
+|---|---|---|
+| 구조물 | `ThingDef` + `ThingCategory.Building` | `DesignationCategoryDef` |
+| 아이템 | `ThingDef` + `ThingCategory.Item` | `ThingCategoryDef` 트리 |
+| 생명체 | `PawnKindDef` | 종족/종류 등 |
+| 식물 | `ThingDef` + `ThingCategory.Plant` | 우선 기본 목록, 필요 시 세부 분류 |
+| 기타 | 지도에 생성 가능한 나머지 `ThingDef` | ThingCategory별 |
+
+각 목록은 로드된 DefDatabase를 조회하므로 다른 모드가 추가한 객체도 포함한다. 단, 투사체/모트/일시적 시각효과처럼 일반 맵 객체로 직접 배치하면 안 되는 Def는 기본 목록에서 제외하거나 전용 처리기가 있을 때만 노출한다. 지형(`TerrainDef`)은 별도 생성 경로가 필요하므로 후속 ObjectProvider로 확장한다.
+
+`ObjectEntry`는 원본 `Def`, 객체 종류, 표시 이름, 아이콘 참조 및 생성 처리기 종류를 보관한다. Def를 문자열로 변환해 다시 조회하지 않고 원본 Def 참조를 유지한다.
+
+## 5. 하단 속성 바
+
+### 재료 선택
+
+`BuildableDef.MadeFromStuff`가 true인 경우에만 재료 선택기를 표시한다. 선택 가능한 값은 `GenStuff.AllowedStuffsFor(buildableDef, TechLevel.Undefined, false)`로 얻는다. 기본 선택은 `GenStuff.DefaultStuffFor(buildableDef)`를 사용한다.
+
+재료 선택은 실제로 해당 객체에 허용된 `ThingDef`만 포함해야 한다. 이름이 철/은인 모든 Def를 무조건 넣지 않는다.
+
+### 수량 선택
+
+`ThingDef.category == ThingCategory.Item`이고 `stackLimit > 1`인 경우만 수량 설정을 표시한다.
+
+- 최소: 1
+- 최대: 100,000,000
+- 숫자 입력: 정수 입력, 범위 밖 값은 보정
+- 슬라이더: 로그 스케일로 매핑한다. 선형 1~100,000,000 슬라이더는 작은 수량 조절이 사실상 불가능하기 때문이다.
+- 내부 값은 총 아이템 단위 수다.
+
+맵에 생성하는 Thing 하나의 `stackCount`는 `def.stackLimit`을 넘지 않도록 분리한다. Thing을 맵에 스폰할 때 초과 stackCount는 잘리므로 단일 스택에 1억을 넣지 않는다.
+
+대량 수량은 스택 수가 급격히 증가할 수 있다. 예상 스택 수를 사전에 계산해 대량 실행 확인을 받고, `SpawnBatchQueue`가 제한된 수량씩 생성한다. UI에는 진행/취소를 표시하고, 공간이 부족하면 실제 생성량과 남은 양을 알려 준다.
+
+## 6. 배치 동작
+
+1. 선택된 Entry와 재료/수량을 `SpawnRequest`로 만든다.
+2. '배치' 클릭 시 디버그 메인 탭을 닫는다.
+3. `Find.DesignatorManager.Select`로 사용자 정의 배치 Designator를 선택한다.
+4. Designator는 `Designator_Place` 계열을 기반으로 배치 고스트/마우스 셀/회전 입력을 지원한다.
+5. `CanDesignateCell`에서 지도 범위, 생성 가능성, PlaceWorker 조건 등을 검사한다.
+6. 셀 클릭 시 해당 객체를 즉시 생성한다. 기본적으로 건설 청사진/프레임을 생성하지 않는다.
+7. 반복 배치를 허용하고 Escape로 배치 모드를 종료한다.
+
+### 생성 처리 분리
+
+- `ThingSpawnHandler`: 일반 ThingDef(구조물/아이템/식물 등)에 대한 Thing 생성, 재료 설정, 스폰을 처리한다.
+- `PawnSpawnHandler`: PawnKindDef에 대해 `PawnGenerator`를 사용한다. Pawn을 일반 `ThingMaker.MakeThing`으로 생성하지 않는다.
+- `SpawnBatchQueue`: 대량 아이템을 stackLimit 단위로 나눠 처리한다. 한 프레임에 모든 스택을 생성하지 않는다.
+- `SpawnValidation`: 배치 셀/재료/객체 유형에 대한 공통 검증을 담당한다.
+
+구조물은 회전과 PlaceWorker 검증을 적용하고 완성된 Thing을 직접 스폰한다. 아이템은 지정한 셀 주변으로 `GenPlace.TryPlaceThing`을 사용해 배치·스택 병합을 시도한다.
+
+## 7. 예상 코드 폴더
+
+```
+About/About.xml
+1.7/Assemblies/
+Source/
+  RimWorldDebugTools.csproj
+  ModEntry.cs
+  UI/
+    MainButtonWorker_DebugTools.cs
+    MainTabWindow_DebugTools.cs
+    ObjectCreation/
+      ObjectCreationPage.cs
+      ObjectCategoryProvider.cs
+      ObjectEntry.cs
+      ObjectGrid.cs
+      ObjectSettingsBar.cs
+  Objects/
+    IObjectProvider.cs
+    ObjectCatalog.cs
+    SpawnRequest.cs
+    IObjectSpawnHandler.cs
+    ThingSpawnHandler.cs
+    PawnSpawnHandler.cs
+  Placement/
+    Designator_DebugPlace.cs
+    SpawnBatchQueue.cs
+    SpawnValidation.cs
+Languages/
+  English/Keyed/
+  Korean/Keyed/
+docs/
+  ARCHITECTURE.md
+  HANDOFF/
+Build.bat
+AI_CONTEXT.md
+```
+
+필요에 따라 파일 단위는 변경할 수 있다. 다만 UI에서 객체 생성 API를 직접 호출하지 않고, 카탈로그/요청/핸들러/배치 입력을 분리하는 원칙을 유지한다.
+
+## 8. 빌드 기준
+
+- `net10.0`
+- 참조: 게임 설치 폴더의 `Assembly-CSharp.dll`, `UnityStubs.dll`
+- 출력: `1.7/Assemblies/RimWorldDebugTools.dll`
+- `UnityEngine.CoreModule.dll` 참조 금지 (1.7 대상)
+- 게임 DLL은 Copy Local=false이며 모드 출력에 복사하지 않는다.
+- 첫 기능에는 Harmony 패치가 필요하지 않으므로 Harmony를 필수 모드 의존성으로 넣지 않는다.
+- Build.bat은 .NET 10 SDK와 게임 DLL 존재 여부를 검사한 뒤 `dotnet build`를 실행한다.
+
+## 9. 검증 단계
+
+- 메인 메뉴/세계지도에서 버튼이 숨겨지는지
+- 플레이 중인 맵에서만 버튼이 표시되는지
+- 창 크기가 화면 전체 맵 작업 영역과 일치하고 하단 버튼 바를 덮지 않는지
+- 화면 크기 변경/다른 해상도에서도 레이아웃이 유지되는지
+- 아이콘 있는 Def와 없는 Def 모두 정상 표시되는지
+- 다른 모드가 추가한 Def가 검색되는지
+- `MadeFromStuff`인 구조물에 허용된 재료만 표시되는지
+- 1/정확한 큰 수량/stackLimit 경계에서 아이템이 손실되지 않는지
+- 배치 불가 셀, PlaceWorker 불가 위치에서 잘못 스폰되지 않는지
+- 대량 생성 중 취소/저장/맵 공간 부족 처리가 안전한지
