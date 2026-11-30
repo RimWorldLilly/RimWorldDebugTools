@@ -84,6 +84,7 @@ namespace Lilly.RimWorldDebugTools.Placement
                     request.Definition,
                     request.Stuff,
                     request.Count,
+                    request.Quality,
                     cell,
                     Map);
 
@@ -96,7 +97,8 @@ namespace Lilly.RimWorldDebugTools.Placement
                 request.Stuff,
                 cell,
                 placingRot,
-                Map);
+                Map,
+                request.Quality);
         }
 
         public override void SelectedUpdate()
