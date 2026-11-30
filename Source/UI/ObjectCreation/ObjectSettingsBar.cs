@@ -15,7 +15,8 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         public static void Draw(
             Rect rect,
             ThingDef selectedDef,
-            ref ThingDef selectedStuff,
+            ThingDef selectedStuff,
+            System.Action<ThingDef> onStuffSelected,
             ref int stackCount,
             ref string stackCountBuffer)
         {
@@ -79,7 +80,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                             ThingDef stuff = localStuff;
                             options.Add(new FloatMenuOption(
                                 stuff.LabelCap.ToString(),
-                                delegate { selectedStuff = stuff; }));
+                                delegate { onStuffSelected?.Invoke(stuff); }));
                         }
 
                         Find.WindowStack.Add(new FloatMenu(options));
