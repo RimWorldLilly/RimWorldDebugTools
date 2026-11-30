@@ -36,14 +36,14 @@ namespace Lilly.RimWorldDebugTools.UI
             closeOnCancel = true;
         }
 
-        private void BeginPlacement(ThingDef definition, ThingDef stuff, int count)
+        private void BeginPlacement(ThingDef definition, ThingDef stuff, int count, QualityCategory? quality)
         {
             if (definition == null || Find.CurrentMap == null || WorldRendererUtility.WorldSelected)
             {
                 return;
             }
 
-            ModSpawnRequest request = new ModSpawnRequest(definition, stuff, count);
+            ModSpawnRequest request = new ModSpawnRequest(definition, stuff, count, quality);
             Find.MainTabsRoot.ToggleTab(null, false);
             Find.DesignatorManager.Select(new Designator_DebugPlace(request));
         }
