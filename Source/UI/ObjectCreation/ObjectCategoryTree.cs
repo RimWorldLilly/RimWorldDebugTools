@@ -79,13 +79,13 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                     float indent = 5f + visibleRow.Depth * IndentWidth;
                     float labelStart = indent;
 
+                    GameFont oldFont = Text.Font;
+                    TextAnchor oldAnchor = Text.Anchor;
+
                     if (node.HasChildren)
                     {
                         Rect arrowRect = new Rect(indent, rowRect.y + 1f, 16f, RowHeight - 2f);
                         bool expanded = expandedKeys.Contains(node.Key);
-
-                        GameFont oldFont = Text.Font;
-                        TextAnchor oldAnchor = Text.Anchor;
                         Text.Font = GameFont.Tiny;
                         Text.Anchor = TextAnchor.MiddleCenter;
                         Widgets.Label(arrowRect, expanded ? "▼" : "▶");
