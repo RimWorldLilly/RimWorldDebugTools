@@ -19,8 +19,9 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private ThingDef selectedDef;
         private ThingDef selectedStuff;
         private QualityCategory selectedQuality = QualityCategory.Normal;
-        private int stackCount = 1;
-        private string stackCountBuffer = "1";
+        // Session-wide settings: keep the requested stack count while the game process is running.
+        private static int sessionStackCount = 1;
+        private static string sessionStackCountBuffer = "1";
         private string searchText = string.Empty;
         private string previousSearchText;
         private string previousFilterCategoryKey;
@@ -70,8 +71,8 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 selectedQuality,
                 SetSelectedQuality,
                 onPlace,
-                ref stackCount,
-                ref stackCountBuffer);
+                ref sessionStackCount,
+                ref sessionStackCountBuffer);
         }
 
         private void EnsureInitialCategory()
@@ -162,8 +163,6 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 selectedDef = null;
                 selectedStuff = null;
                 selectedQuality = QualityCategory.Normal;
-                stackCount = 1;
-                stackCountBuffer = "1";
                 objectGrid.ResetScroll();
                 InvalidateFilter();
             }
@@ -265,8 +264,6 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             selectedDef = def;
             selectedStuff = null;
             selectedQuality = QualityCategory.Normal;
-            stackCount = 1;
-            stackCountBuffer = "1";
         }
 
         private void InvalidateFilter()
@@ -310,8 +307,6 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 selectedDef = null;
                 selectedStuff = null;
                 selectedQuality = QualityCategory.Normal;
-                stackCount = 1;
-                stackCountBuffer = "1";
             }
         }
     }
