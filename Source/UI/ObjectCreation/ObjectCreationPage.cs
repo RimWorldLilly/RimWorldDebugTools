@@ -174,7 +174,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             ObjectCategoryNode selectedRoot = roots.FirstOrDefault(
                 root => ContainsNode(root, selectedCategoryNode));
 
-            expandedCategoryKeys.Clear();
+            ObjectCategoryTree.CollapseAll(expandedCategoryKeys);
 
             // Keep the current selection visible after collapsing the tree.
             if (selectedRoot != null && selectedCategoryNode != selectedRoot)
