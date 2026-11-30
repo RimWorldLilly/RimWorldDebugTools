@@ -25,6 +25,46 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             }
         }
 
+        public static void ExpandAll(
+            IReadOnlyList<ObjectCategoryNode> roots,
+            HashSet<string> expandedKeys)
+        {
+            if (roots == null || expandedKeys == null)
+            {
+                return;
+            }
+
+            foreach (ObjectCategoryNode root in roots)
+            {
+                AddAllExpandableNodes(root, expandedKeys);
+            }
+        }
+
+        public static void CollapseAll(HashSet<string> expandedKeys)
+        {
+            expandedKeys?.Clear();
+        }
+
+        private static void AddAllExpandableNodes(
+            ObjectCategoryNode node,
+            HashSet<string> expandedKeys)
+        {
+            if (node == null)
+            {
+                return;
+            }
+
+            if (node.HasChildren)
+            {
+                expandedKeys.Add(node.Key);
+            }
+
+            foreach (ObjectCategoryNode child in node.Children)
+            {
+                AddAllExpandableNodes(child, expandedKeys);
+            }
+        }
+
         public static ObjectCategoryNode Draw(
             Rect outRect,
             IReadOnlyList<ObjectCategoryNode> roots,
