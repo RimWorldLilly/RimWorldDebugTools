@@ -18,7 +18,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private int stackCount = 1;
         private string stackCountBuffer = "1";
         private string searchText = string.Empty;
-        private string previousSearchText = string.Empty;
+        private string previousSearchText;
         private ObjectCategory previousFilterCategory = ObjectCategory.Buildings;
         private List<ObjectEntry> filteredEntries = new List<ObjectEntry>();
 
@@ -58,7 +58,8 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             ObjectSettingsBar.Draw(
                 settingsRect,
                 selectedDef,
-                ref selectedStuff,
+                selectedStuff,
+                SetSelectedStuff,
                 ref stackCount,
                 ref stackCountBuffer);
         }
@@ -145,6 +146,11 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 filteredEntries,
                 selectedDef,
                 OnObjectSelected);
+        }
+
+        private void SetSelectedStuff(ThingDef stuff)
+        {
+            selectedStuff = stuff;
         }
 
         private void OnObjectSelected(ThingDef def)
