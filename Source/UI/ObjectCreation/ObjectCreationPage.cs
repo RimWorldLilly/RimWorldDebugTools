@@ -23,6 +23,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private static int sessionStackCount = 1;
         private static string sessionStackCountBuffer = "1";
         private string searchText = string.Empty;
+        private string categorySearchText = string.Empty;
         private string previousSearchText;
         private string previousFilterCategoryKey;
         private Vector2 categoryScrollPosition;
@@ -98,8 +99,20 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 
             Text.Font = GameFont.Small;
             Widgets.Label(
-                new Rect(rect.x + 8f, rect.y + 4f, rect.width - 16f, 24f),
+                new Rect(rect.x + 8f, rect.y + 4f, rect.width - 16f, 22f),
                 "카테고리");
+
+            Rect categorySearchRect = new Rect(
+                rect.x + 6f,
+                rect.y + 28f,
+                rect.width - 12f,
+                24f);
+            string updatedCategorySearch = Widgets.TextField(categorySearchRect, categorySearchText);
+            if (updatedCategorySearch != categorySearchText)
+            {
+                categorySearchText = updatedCategorySearch;
+                categoryScrollPosition = Vector2.zero;
+            }
 
             GameFont previousFont = Text.Font;
             TextAnchor previousAnchor = Text.Anchor;
@@ -109,7 +122,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             const float actionGap = 4f;
             const float actionHeight = 22f;
             float actionX = rect.x + 6f;
-            float actionY = rect.y + 29f;
+            float actionY = rect.y + 56f;
             float actionWidth = (rect.width - 12f - actionGap) * 0.5f;
 
             bool expandAll = Widgets.ButtonText(
@@ -145,16 +158,16 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 
             Rect treeRect = new Rect(
                 rect.x + 4f,
-                rect.y + 55f,
+                rect.y + 82f,
                 rect.width - 8f,
-                rect.height - 61f);
+                rect.height - 88f);
 
             ObjectCategoryNode updatedSelection = ObjectCategoryTree.Draw(
                 treeRect,
                 ObjectCategoryProvider.RootNodes,
                 selectedCategoryNode,
                 expandedCategoryKeys,
-                searchText,
+                categorySearchText,
                 ref categoryScrollPosition);
 
             if (updatedSelection != selectedCategoryNode)
@@ -225,7 +238,6 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             if (updatedSearch != searchText)
             {
                 searchText = updatedSearch;
-                categoryScrollPosition = Vector2.zero;
                 InvalidateFilter();
             }
 
