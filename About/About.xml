@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
   <name>RimWorld Debug Tools</name>
   <packageId>lilly.rimworlddebugtools</packageId>
@@ -7,5 +7,5 @@
     <li>1.7</li>
   </supportedVersions>
   <description>A map-only debug interface for browsing and preparing RimWorld objects for placement.</description>
-  <modVersion>0.1.0</modVersion>
+  <modVersion>0.1.1</modVersion>
 </ModMetaData>
