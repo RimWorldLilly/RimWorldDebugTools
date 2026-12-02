@@ -102,12 +102,38 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 new Rect(rect.x + 8f, rect.y + 4f, rect.width - 16f, 22f),
                 "카테고리");
 
+            Widgets.Label(
+                new Rect(rect.x + 6f, rect.y + 27f, rect.width - 12f, 18f),
+                "카테고리 검색");
+
             Rect categorySearchRect = new Rect(
                 rect.x + 6f,
-                rect.y + 28f,
+                rect.y + 45f,
                 rect.width - 12f,
                 24f);
+
+            Color previousGuiColor = GUI.color;
+            Widgets.DrawBoxSolid(categorySearchRect, new Color(0.10f, 0.10f, 0.10f, 1f));
+            GUI.color = Color.white;
             string updatedCategorySearch = Widgets.TextField(categorySearchRect, categorySearchText);
+
+            if (updatedCategorySearch.NullOrEmpty())
+            {
+                GameFont placeholderFont = Text.Font;
+                TextAnchor placeholderAnchor = Text.Anchor;
+                GUI.color = new Color(0.68f, 0.68f, 0.68f, 1f);
+                Text.Font = GameFont.Tiny;
+                Text.Anchor = TextAnchor.MiddleLeft;
+                Widgets.Label(
+                    new Rect(categorySearchRect.x + 5f, categorySearchRect.y, categorySearchRect.width - 10f, categorySearchRect.height),
+                    "카테고리 이름 입력");
+                Text.Font = placeholderFont;
+                Text.Anchor = placeholderAnchor;
+            }
+
+            GUI.color = previousGuiColor;
+            Widgets.DrawBox(categorySearchRect, 1, null);
+
             if (updatedCategorySearch != categorySearchText)
             {
                 categorySearchText = updatedCategorySearch;
@@ -122,7 +148,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             const float actionGap = 4f;
             const float actionHeight = 22f;
             float actionX = rect.x + 6f;
-            float actionY = rect.y + 56f;
+            float actionY = rect.y + 75f;
             float actionWidth = (rect.width - 12f - actionGap) * 0.5f;
 
             bool expandAll = Widgets.ButtonText(
@@ -158,9 +184,9 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 
             Rect treeRect = new Rect(
                 rect.x + 4f,
-                rect.y + 82f,
+                rect.y + 101f,
                 rect.width - 8f,
-                rect.height - 88f);
+                rect.height - 107f);
 
             ObjectCategoryNode updatedSelection = ObjectCategoryTree.Draw(
                 treeRect,
@@ -225,7 +251,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         {
             Widgets.DrawMenuSection(rect);
 
-            Rect searchLabelRect = new Rect(rect.x + 8f, rect.y + 7f, 48f, 28f);
+            Rect searchLabelRect = new Rect(rect.x + 8f, rect.y + 7f, 66f, 28f);
             Rect searchRect = new Rect(
                 searchLabelRect.xMax + 4f,
                 rect.y + 6f,
@@ -233,7 +259,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 28f);
 
             Text.Font = GameFont.Small;
-            Widgets.Label(searchLabelRect, "검색");
+            Widgets.Label(searchLabelRect, "항목 검색");
             string updatedSearch = Widgets.TextField(searchRect, searchText);
             if (updatedSearch != searchText)
             {
@@ -287,7 +313,13 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private void EnsureFilteredEntries()
         {
             EnsureInitialCategory();
-            string categoryKey = selectedCategoryNode != null
+            string query = searchText.Trim();
+            bool searchingAcrossCategories = !query.NullOrEmpty();
+
+            // A typed object query is global: it must not be intersected with the
+            // currently selected category. Without a query, category browsing
+            // remains scoped to the selected node and its descendants.
+            string categoryKey = !searchingAcrossCategories && selectedCategoryNode != null
                 ? selectedCategoryNode.Key
                 : string.Empty;
 
@@ -297,12 +329,21 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 return;
             }
 
-            string query = searchText.Trim();
-            IEnumerable<ObjectEntry> entries = selectedCategoryNode != null
-                ? selectedCategoryNode.Entries
-                : Enumerable.Empty<ObjectEntry>();
+            IEnumerable<ObjectEntry> entries;
+            if (searchingAcrossCategories)
+            {
+                entries = ObjectCategoryProvider.RootNodes
+                    .SelectMany(root => root.Entries)
+                    .Distinct();
+            }
+            else
+            {
+                entries = selectedCategoryNode != null
+                    ? selectedCategoryNode.Entries
+                    : Enumerable.Empty<ObjectEntry>();
+            }
 
-            if (!query.NullOrEmpty())
+            if (searchingAcrossCategories)
             {
                 entries = entries.Where(entry =>
                     entry.Label.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0
