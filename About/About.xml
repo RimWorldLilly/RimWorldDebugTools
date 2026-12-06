@@ -2,6 +2,7 @@
 <ModMetaData>
   <name>RimWorld Debug Tools</name>
   <packageId>lilly.rimworlddebugtools</packageId>
+  <modClass>Lilly.RimWorldDebugTools.ModEntry</modClass>
   <author>Lilly</author>
   <supportedVersions>
     <li>1.7</li>
