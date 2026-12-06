@@ -12,8 +12,10 @@ MainButtonDef (하단 '디버그' 버튼)
             └─ ObjectCreationPage
                  ├─ 카테고리 패널 (약 13.3%)
                  │    ├─ 카테고리 전용 검색
+                 │    ├─ ★ 즐겨찾기 필터
                  │    └─ 계층형 카테고리 트리
                  ├─ 객체 전용 검색 + 60×60 ObjectGrid (약 86.7%)
+                 │    └─ 타일별 ★/☆ 즐겨찾기 토글
                  └─ ObjectSettingsBar (하단 한 줄)
                       └─ 배치 요청 → Designator_DebugPlace
                                       └─ SpawnRequest
@@ -66,7 +68,7 @@ XML `MainButtonDef`를 추가한다. 기본 Worker의 `Visible`만으로는 맵�
 
 그리드의 타일 콘텐츠 영역만 세로 ScrollView로 만든다. 검색 입력란과 페이지 하단 속성 바는 스크롤 영역 밖에 두어 스크롤 중에도 고정한다. 세로 스크롤로 그리드의 다음 행들을 볼 수 있어야 하며 가로 스크롤은 제공하지 않는다. 스크롤 콘텐츠 높이는 현재 검색 결과 개수와 계산된 열 수에 따라 동적으로 계산한다. 화면 너비가 변하면 열 수와 행 배치를 다시 계산한다.
 
-왼쪽 카테고리 영역은 페이지 콘텐츠 너비의 약 13.3%를 사용하고 독립 세로 ScrollView를 사용하며, 각 노드는 접고 펼칠 수 있다. 패널 상단에는 `카테고리` 제목과 카테고리 Label만 검색하는 전용 검색 입력란을 두고, 그 아래에 모든 노드를 한 번에 펼치는 `모두 펼치기`와 모두 접는 `모두 접기` 조작을 둔다. 전체 접기 시 현재 선택 노드가 숨겨지지 않도록 해당 상위 그룹을 선택한다. 들여쓰기 깊이로 상하위 관계를 표시하고, 카테고리명 오른쪽에 해당 노드와 모든 하위 분류에 속한 객체 수를 표시한다. 부모 노드를 선택하면 하위 분류 객체가 모두 그리드에 나타난다. 카테고리 검색은 노드 Label을 대소문자 구분 없이 부분 일치 검색한다. 일치 노드와 그 상위 경로만 표시하며, 검색 중에는 기존 펼침 상태를 변경하지 않는다. 검색 결과의 카테고리를 클릭하면 해당 노드가 선택되고 오른쪽 객체 목록이 그 노드 기준으로 갱신된다. 오른쪽 객체 패널의 별도 `항목 검색` 입력은 객체 Label/DefName만 검색하며 카테고리명은 검색하지 않는다. 검색어가 입력되면 현재 선택 카테고리 조건을 해제하고 구조물/아이템/식물의 모든 루트 항목을 대상으로 검색한다. 검색어가 비어 있을 때는 선택 노드와 하위 노드의 항목만 표시한다. 두 검색 입력과 검색 상태는 서로 독립적이다.
+왼쪽 카테고리 영역은 페이지 콘텐츠 너비의 약 13.3%를 사용하고 독립 세로 ScrollView를 사용하며, 각 노드는 접고 펼칠 수 있다. 맨 위 ★ 즐겨찾기 노드는 모드 전역 설정에 저장된 ThingDef 목록만 필터링한다. 타일 우측 상단 ★/☆로 등록/해제하며 변경 즉시 전역 설정 파일에 저장한다. 패널 상단에는 `카테고리` 제목과 카테고리 Label만 검색하는 전용 검색 입력란을 두고, 그 아래에 모든 노드를 한 번에 펼치는 `모두 펼치기`와 모두 접는 `모두 접기` 조작을 둔다. 전체 접기 시 현재 선택 노드가 숨겨지지 않도록 해당 상위 그룹을 선택한다. 들여쓰기 깊이로 상하위 관계를 표시하고, 카테고리명 오른쪽에 해당 노드와 모든 하위 분류에 속한 객체 수를 표시한다. 부모 노드를 선택하면 하위 분류 객체가 모두 그리드에 나타난다. 카테고리 검색은 노드 Label을 대소문자 구분 없이 부분 일치 검색한다. 일치 노드와 그 상위 경로만 표시하며, 검색 중에는 기존 펼침 상태를 변경하지 않는다. 검색 결과의 카테고리를 클릭하면 해당 노드가 선택되고 오른쪽 객체 목록이 그 노드 기준으로 갱신된다. 오른쪽 객체 패널의 별도 `항목 검색` 입력은 객체 Label/DefName만 검색하며 카테고리명은 검색하지 않는다. 검색어가 입력되면 현재 선택 카테고리 조건을 해제하고 구조물/아이템/식물의 모든 루트 항목을 대상으로 검색한다. 검색어가 비어 있을 때는 선택 노드와 하위 노드의 항목만 표시한다. 두 검색 입력과 검색 상태는 서로 독립적이다.
 
 ## 4. 카테고리 데이터
 
@@ -140,6 +142,7 @@ About/About.xml
 Source/
   RimWorldDebugTools.csproj
   ModEntry.cs
+  DebugToolsSettings.cs
   UI/
     MainButtonWorker_DebugTools.cs
     MainTabWindow_DebugTools.cs
@@ -189,7 +192,8 @@ AI_CONTEXT.md
 - `About/About.xml`: RimWorld 1.7 모드 메타데이터
 - `Defs/MainButtonDefs/Lilly_DebugTools.xml`: 하단 '디버그' MainButtonDef
 - `Source/RimWorldDebugTools.csproj`: net10.0 및 Assembly-CSharp/UnityStubs 참조
-- `Source/ModEntry.cs`: 모드 진입점
+- `Source/ModEntry.cs`: 모드 진입점 및 전역 설정 인스턴스 보유
+- `Source/DebugToolsSettings.cs`: ThingDef.defName 기반 즐겨찾기를 ModSettings에 저장/복원
 - `Source/UI/MainButtonWorker_DebugTools.cs`: 플레이 중 맵 뷰에서만 버튼 표시. `ProgramState.Playing`, `Find.CurrentMap`, `!WorldRendererUtility.WorldSelected` 검사
 - `Source/UI/MainTabWindow_DebugTools.cs`: 창 제목 없이 맵 작업 영역 전체를 덮는 MainTabWindow. '배치'를 누르면 창을 닫고 DebugPlace Designator를 선택
   - 화면 크기는 `Verse.UI.screenWidth/screenHeight`로 접근하고 모드 `SpawnRequest`는 `ModSpawnRequest` 별칭으로 접근
@@ -252,3 +256,12 @@ AI_CONTEXT.md
 - 두 입력은 각각 별도의 검색 문자열과 필터 상태를 사용하며 서로의 검색 결과나 스크롤 위치에 영향을 주지 않는다.
 - 카테고리 검색은 트리의 펼침 상태를 영구 변경하지 않으며, 검색어를 지우면 기존 접힘/펼침 상태가 복원된다.
 - 카테고리 검색어 변경 시에만 카테고리 스크롤을 위로 초기화한다.
+
+
+## 12. 전역 즐겨찾기
+
+- 식별자는 ThingDef.defName 문자열이며 세이브별 Thing 참조는 저장하지 않는다.
+- DebugToolsSettings : ModSettings가 favoriteDefNames를 Scribe_Collections.Look(..., LookMode.Value)로 직렬화한다. ModEntry는 GetSettings<DebugToolsSettings>()로 설정을 얻고, 변경 직후 WriteSettings()로 저장한다.
+- ModSettings는 모드 설정 파일에 기록되므로 월드/세이브가 바뀌어도 같은 목록을 사용한다.
+- 가상 최상위 노드 favorites에는 기존 카탈로그에 존재하고 현재 로드된 즐겨찾기 Def만 표시한다. 비활성화된 모드의 defName은 설정에 유지되어 다시 로드될 때 재표시된다.
+- 타일 별표 클릭은 전체 타일 선택보다 먼저 판정한다.

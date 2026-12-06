@@ -1,4 +1,5 @@
 using ModSpawnRequest = Lilly.RimWorldDebugTools.Objects.SpawnRequest;
+using Lilly.RimWorldDebugTools;
 using Lilly.RimWorldDebugTools.Placement;
 using RimWorld.Planet;
 using UnityEngine;
@@ -12,8 +13,7 @@ namespace Lilly.RimWorldDebugTools.UI
     /// </summary>
     public sealed class MainTabWindow_DebugTools : MainTabWindow
     {
-        private readonly ObjectCreation.ObjectCreationPage objectCreationPage =
-            new ObjectCreation.ObjectCreationPage();
+        private readonly ObjectCreation.ObjectCreationPage objectCreationPage;
 
         protected override float Margin => 0f;
 
@@ -27,6 +27,7 @@ namespace Lilly.RimWorldDebugTools.UI
 
         public MainTabWindow_DebugTools()
         {
+            objectCreationPage = new ObjectCreation.ObjectCreationPage(ModEntry.Instance?.Settings);
             optionalTitle = null;
             doCloseButton = false;
             doCloseX = false;

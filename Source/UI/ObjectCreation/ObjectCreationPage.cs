@@ -4,6 +4,7 @@ using System.Linq;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Lilly.RimWorldDebugTools;
 
 namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 {
@@ -12,8 +13,11 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
     /// </summary>
     public sealed class ObjectCreationPage
     {
+        private const string FavoritesCategoryKey = "favorites";
         private readonly ObjectGrid objectGrid = new ObjectGrid();
         private readonly HashSet<string> expandedCategoryKeys = new HashSet<string>();
+        private readonly DebugToolsSettings settings;
+        private List<ObjectCategoryNode> categoryRoots;
 
         private ObjectCategoryNode selectedCategoryNode;
         private ThingDef selectedDef;
@@ -28,6 +32,11 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private string previousFilterCategoryKey;
         private Vector2 categoryScrollPosition;
         private List<ObjectEntry> filteredEntries = new List<ObjectEntry>();
+
+        public ObjectCreationPage(DebugToolsSettings settings)
+        {
+            this.settings = settings;
+        }
 
         public void Draw(Rect inRect, Action<ThingDef, ThingDef, int, QualityCategory?> onPlace)
         {
@@ -76,15 +85,37 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 ref sessionStackCountBuffer);
         }
 
+        private List<ObjectCategoryNode> GetCategoryRoots()
+        {
+            if (categoryRoots == null) RefreshCategoryRoots();
+            return categoryRoots;
+        }
+
+        private void RefreshCategoryRoots()
+        {
+            IReadOnlyList<ObjectCategoryNode> mainRoots = ObjectCategoryProvider.RootNodes;
+            List<ObjectEntry> favoriteEntries = mainRoots.SelectMany(root => root.Entries)
+                .Where(entry => IsFavorite(entry.Definition))
+                .Distinct()
+                .OrderBy(entry => entry.Label, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(entry => entry.DefName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            categoryRoots = new List<ObjectCategoryNode>(mainRoots.Count + 1)
+            {
+                new ObjectCategoryNode(FavoritesCategoryKey, "★ 즐겨찾기", favoriteEntries)
+            };
+            categoryRoots.AddRange(mainRoots);
+        }
+
         private void EnsureInitialCategory()
         {
-            IReadOnlyList<ObjectCategoryNode> roots = ObjectCategoryProvider.RootNodes;
+            List<ObjectCategoryNode> roots = GetCategoryRoots();
             if (selectedCategoryNode != null || roots.Count == 0)
             {
                 return;
             }
 
-            selectedCategoryNode = roots[0];
+            selectedCategoryNode = roots.Count > 1 ? roots[1] : roots[0];
             foreach (ObjectCategoryNode root in roots)
             {
                 expandedCategoryKeys.Add(root.Key);
@@ -96,6 +127,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private void DrawCategoryPanel(Rect rect)
         {
             Widgets.DrawMenuSection(rect);
+            List<ObjectCategoryNode> roots = GetCategoryRoots();
 
             Text.Font = GameFont.Small;
             Widgets.Label(
@@ -172,9 +204,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 
             if (expandAll)
             {
-                ObjectCategoryTree.ExpandAll(
-                    ObjectCategoryProvider.RootNodes,
-                    expandedCategoryKeys);
+                ObjectCategoryTree.ExpandAll(roots, expandedCategoryKeys);
             }
 
             if (collapseAll)
@@ -190,7 +220,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 
             ObjectCategoryNode updatedSelection = ObjectCategoryTree.Draw(
                 treeRect,
-                ObjectCategoryProvider.RootNodes,
+                roots,
                 selectedCategoryNode,
                 expandedCategoryKeys,
                 categorySearchText,
@@ -209,7 +239,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 
         private void CollapseAllCategories()
         {
-            IReadOnlyList<ObjectCategoryNode> roots = ObjectCategoryProvider.RootNodes;
+            List<ObjectCategoryNode> roots = GetCategoryRoots();
             ObjectCategoryNode selectedRoot = roots.FirstOrDefault(
                 root => ContainsNode(root, selectedCategoryNode));
 
@@ -279,7 +309,9 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 gridRect,
                 filteredEntries,
                 selectedDef,
-                OnObjectSelected);
+                OnObjectSelected,
+                IsFavorite,
+                ToggleFavorite);
         }
 
         private void SetSelectedStuff(ThingDef stuff)
@@ -302,6 +334,20 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             selectedDef = def;
             selectedStuff = null;
             selectedQuality = QualityCategory.Normal;
+        }
+
+        private bool IsFavorite(ThingDef def) => settings != null && settings.IsFavorite(def);
+
+        private void ToggleFavorite(ThingDef def)
+        {
+            if (settings == null || def == null) return;
+            bool favoritesSelected = selectedCategoryNode != null && selectedCategoryNode.Key == FavoritesCategoryKey;
+            settings.ToggleFavorite(def);
+            ModEntry.Instance?.WriteSettings();
+            RefreshCategoryRoots();
+            if (favoritesSelected) selectedCategoryNode = categoryRoots[0];
+            InvalidateFilter();
+            objectGrid.ResetScroll();
         }
 
         private void InvalidateFilter()

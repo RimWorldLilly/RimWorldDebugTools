@@ -23,7 +23,9 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             Rect outRect,
             IList<ObjectEntry> entries,
             ThingDef selectedDef,
-            Action<ThingDef> onSelected)
+            Action<ThingDef> onSelected,
+            Func<ThingDef, bool> isFavorite,
+            Action<ThingDef> onToggleFavorite)
         {
             if (outRect.width <= 0f || outRect.height <= 0f)
             {
@@ -92,14 +94,16 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                     DrawEntryIcon(entry.Definition, tileRect);
                     DrawEntryLabel(entry.Label, tileRect);
 
-                    TooltipHandler.TipRegion(
-                        tileRect,
-                        entry.DefName + "\n" + entry.Definition.description);
+                    TooltipHandler.TipRegion(tileRect, entry.DefName + "\n" + entry.Definition.description);
 
-                    if (Widgets.ButtonInvisible(tileRect, true))
-                    {
+                    bool favorite = isFavorite != null && isFavorite(entry.Definition);
+                    Rect favoriteRect = new Rect(tileRect.xMax - 19f, tileRect.y + 1f, 18f, 18f);
+                    DrawFavoriteIndicator(favoriteRect, favorite);
+                    TooltipHandler.TipRegion(favoriteRect, favorite ? "즐겨찾기 해제" : "즐겨찾기 추가");
+                    if (Widgets.ButtonInvisible(favoriteRect, true))
+                        onToggleFavorite?.Invoke(entry.Definition);
+                    else if (Widgets.ButtonInvisible(tileRect, true))
                         onSelected?.Invoke(entry.Definition);
-                    }
 
                     GUI.color = oldColor;
                 }
@@ -108,6 +112,21 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             {
                 Widgets.EndScrollView();
             }
+        }
+
+        private static void DrawFavoriteIndicator(Rect rect, bool favorite)
+        {
+            Color oldColor = GUI.color;
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            Widgets.DrawHighlightIfMouseover(rect);
+            GUI.color = favorite ? new Color(1f, 0.82f, 0.28f, 1f) : new Color(0.72f, 0.72f, 0.72f, 0.9f);
+            Text.Font = GameFont.Small;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Widgets.Label(rect, favorite ? "★" : "☆");
+            GUI.color = oldColor;
+            Text.Font = oldFont;
+            Text.Anchor = oldAnchor;
         }
 
         private static void DrawEntryIcon(ThingDef def, Rect tileRect)
