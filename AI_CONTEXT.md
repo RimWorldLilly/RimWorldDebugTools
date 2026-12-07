@@ -235,4 +235,4 @@ AI_CONTEXT.md
 - 객체 타일 오른쪽 위의 ★/☆ 토글은 타일 선택과 분리한다. 즐겨찾기 노드를 선택한 상태에서 토글하면 노드 항목과 개수를 즉시 갱신한다.
 - 컴파일 및 게임 내 검증은 실행하지 않았다. 사용자 환경에서 Build.bat과 세이브/월드 간 유지 여부 확인이 필요하다.
 
-- About.xml은 ModEntry를 modClass로 명시 등록한다. ModSettings는 이 Mod 인스턴스의 GetSettings/WriteSettings 경로를 사용한다.
+- About.xml에는 modClass 필드를 추가하지 않는다. RimWorld 1.7의 LoadedModManager.CreateModClasses()가 로드된 모드 어셈블리에서 Verse.Mod 하위 클래스를 자동 검색하고 해당 ModContentPack으로 인스턴스화한다. ModSettings는 이 Mod 인스턴스의 GetSettings/WriteSettings 경로를 사용한다.

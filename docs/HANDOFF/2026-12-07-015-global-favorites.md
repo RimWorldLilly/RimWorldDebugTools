@@ -16,7 +16,7 @@ Source/DebugToolsSettings.cs (신규), Source/ModEntry.cs, Source/UI/MainTabWind
 ## API 확인
 RimWorldLib 1.7 소스에서 Mod.GetSettings<T>(), Mod.WriteSettings(), ModSettings.ExposeData(), Scribe_Collections.Look<T>(ref List<T>, string, LookMode, ...) 시그니처를 확인했다.
 
-About.xml에는 Lilly.RimWorldDebugTools.ModEntry를 modClass로 등록해 Mod 인스턴스가 생성되도록 한다.
+About.xml에는 modClass를 지정하지 않는다. RimWorld 1.7의 LoadedModManager.CreateModClasses()가 모드 어셈블리에 포함된 Verse.Mod 하위 클래스를 자동 검색해 Mod 인스턴스를 생성한다.
 
 ## 검증
 컴파일 및 게임 내 테스트는 미실행이다. 사용자 환경에서 Build.bat, 즐겨찾기 추가/해제, 재시작 후 유지, 새 월드/다른 세이브 간 공유를 확인해야 한다.
