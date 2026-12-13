@@ -265,3 +265,17 @@ AI_CONTEXT.md
 - ModSettings는 모드 설정 파일에 기록되므로 월드/세이브가 바뀌어도 같은 목록을 사용한다.
 - 가상 최상위 노드 favorites에는 기존 카탈로그에 존재하고 현재 로드된 즐겨찾기 Def만 표시한다. 비활성화된 모드의 defName은 설정에 유지되어 다시 로드될 때 재표시된다.
 - 타일 별표 클릭은 전체 타일 선택보다 먼저 판정한다.
+
+
+## 13. 텍스처 검색 및 PNG 추출
+
+- MainTabWindow_DebugTools 상단 탭에 객체 생성과 텍스처 추출을 둔다. 두 페이지는 같은 전체화면 창을 공유하며 선택된 페이지만 그린다.
+- TextureCatalog는 활성 ModContentPack의 Texture2D contentList, 로드된 AssetBundle의 Textures 경로 에셋 이름, Resources.FindObjectsOfTypeAll<Texture2D>()의 미등록 런타임 텍스처를 수집한다.
+- contentList 텍스처는 패키지 ID와 원본 상대 경로를 기록한다. AssetBundle 텍스처는 이름만 먼저 수집하고, 타일이 보이거나 내보낼 때 LoadAsset으로 가져와 초기 검색 시 메모리 사용량을 억제한다.
+- 검색 대상은 텍스처 이름, 원본 에셋 경로, 모드 이름, PackageId다. 선택 상태는 항목 키로 유지하며 필터된 항목만 일괄 체크/해제할 수 있다.
+- 폴더 선택은 System.IO 기반의 게임 내 탐색 창이다. OS별 Forms 의존성을 추가하지 않고 경로 입력, 상위 이동, 하위 폴더 탐색, 현재 폴더 선택을 제공한다.
+- 출력은 선택한 폴더 아래 PackageId 폴더와 텍스처 상대 경로를 유지한다. 모든 경로 구성요소의 파일명 금지 문자를 치환한다.
+- PNG 변환은 Graphics.Blit으로 임시 RenderTexture에 복사하고 ReadPixels/EncodeToPNG로 읽어낸다. 따라서 Texture2D.isReadable에 의존하지 않는다. 임시 RenderTexture와 CPU Texture2D는 finally에서 반환/파괴한다.
+- 많은 이미지가 한 번에 동기 처리되어 게임이 멈추지 않도록 진행 창이 프레임당 한 이미지를 변환한다. 성공/실패 숫자와 일부 오류 메시지를 보여 준다.
+- 범위 제한: 활성 모드의 등록 텍스처, 로드된 모드 AssetBundle의 Textures 경로 항목, 현재 Unity Resources에 존재하는 런타임 텍스처다. 비활성/미로드 콘텐츠의 원본 파일을 무조건 검색하지 않는다. 런타임 fallback 텍스처는 알려진 원본 경로가 없을 수 있다.
+- 검증 상태: 컴파일과 실제 게임 테스트는 실행되지 않았다. 사용자 RimWorld 1.7 환경에서 Build.bat, 목록 크기/검색 성능, AssetBundle 접근, 알파 채널/색상/상하 방향, 대형 텍스처 및 실패 복구 테스트가 필요하다.

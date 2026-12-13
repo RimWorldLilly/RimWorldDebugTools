@@ -1,6 +1,7 @@
 using ModSpawnRequest = Lilly.RimWorldDebugTools.Objects.SpawnRequest;
 using Lilly.RimWorldDebugTools;
 using Lilly.RimWorldDebugTools.Placement;
+using Lilly.RimWorldDebugTools.UI.TextureExtraction;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
@@ -14,6 +15,8 @@ namespace Lilly.RimWorldDebugTools.UI
     public sealed class MainTabWindow_DebugTools : MainTabWindow
     {
         private readonly ObjectCreation.ObjectCreationPage objectCreationPage;
+        private readonly TextureExtractionPage textureExtractionPage;
+        private int selectedPage;
 
         protected override float Margin => 0f;
 
@@ -28,6 +31,9 @@ namespace Lilly.RimWorldDebugTools.UI
         public MainTabWindow_DebugTools()
         {
             objectCreationPage = new ObjectCreation.ObjectCreationPage(ModEntry.Instance?.Settings);
+            textureExtractionPage = new TextureExtractionPage();
+            selectedPage = 0;
+
             optionalTitle = null;
             doCloseButton = false;
             doCloseX = false;
@@ -55,15 +61,21 @@ namespace Lilly.RimWorldDebugTools.UI
             Widgets.DrawBoxSolid(inRect, new Color(0.105f, 0.105f, 0.105f, 0.98f));
 
             const float tabBarHeight = 38f;
+            const float tabWidth = 132f;
+            const float tabGap = 4f;
+
             Rect tabBarRect = new Rect(inRect.x, inRect.y, inRect.width, tabBarHeight);
             Widgets.DrawBoxSolid(tabBarRect, new Color(0.16f, 0.16f, 0.16f, 1f));
 
-            Rect objectTabRect = new Rect(tabBarRect.x + 6f, tabBarRect.y + 3f, 132f, 32f);
-            Widgets.DrawBoxSolid(objectTabRect, new Color(0.28f, 0.28f, 0.28f, 1f));
-            Text.Font = GameFont.Small;
-            Text.Anchor = TextAnchor.MiddleCenter;
-            Widgets.Label(objectTabRect, "객체 생성");
-            Text.Anchor = TextAnchor.UpperLeft;
+            Rect objectTabRect = new Rect(tabBarRect.x + 6f, tabBarRect.y + 3f, tabWidth, 32f);
+            Rect textureTabRect = new Rect(
+                objectTabRect.xMax + tabGap,
+                tabBarRect.y + 3f,
+                tabWidth,
+                32f);
+
+            DrawPageTab(objectTabRect, "객체 생성", 0);
+            DrawPageTab(textureTabRect, "텍스처 추출", 1);
 
             Rect pageRect = new Rect(
                 inRect.x + 8f,
@@ -71,8 +83,53 @@ namespace Lilly.RimWorldDebugTools.UI
                 inRect.width - 16f,
                 inRect.height - tabBarHeight - 14f);
 
-            objectCreationPage.Draw(pageRect, BeginPlacement);
+            if (selectedPage == 0)
+            {
+                objectCreationPage.Draw(pageRect, BeginPlacement);
+            }
+            else
+            {
+                textureExtractionPage.Draw(pageRect);
+            }
+
             GUI.color = Color.white;
+        }
+
+        private void DrawPageTab(Rect rect, string label, int pageIndex)
+        {
+            bool isSelected = selectedPage == pageIndex;
+            Widgets.DrawBoxSolid(
+                rect,
+                isSelected
+                    ? new Color(0.28f, 0.28f, 0.28f, 1f)
+                    : new Color(0.19f, 0.19f, 0.19f, 1f));
+
+            if (isSelected)
+            {
+                Widgets.DrawBox(rect, 1);
+            }
+            else
+            {
+                Widgets.DrawHighlightIfMouseover(rect);
+            }
+
+            GameFont previousFont = Text.Font;
+            TextAnchor previousAnchor = Text.Anchor;
+            Color previousColor = GUI.color;
+
+            Text.Font = GameFont.Small;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            GUI.color = isSelected ? Color.white : new Color(0.78f, 0.78f, 0.78f, 1f);
+            Widgets.Label(rect, label);
+
+            Text.Font = previousFont;
+            Text.Anchor = previousAnchor;
+            GUI.color = previousColor;
+
+            if (Widgets.ButtonInvisible(rect, true))
+            {
+                selectedPage = pageIndex;
+            }
         }
     }
 }

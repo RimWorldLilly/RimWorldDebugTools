@@ -6,6 +6,6 @@
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>A map-only debug interface for browsing and preparing RimWorld objects for placement.</description>
-  <modVersion>0.2.116</modVersion>
+  <description>A map-only debug interface for object placement and in-game texture browsing and PNG export.</description>
+  <modVersion>0.2.117</modVersion>
 </ModMetaData>

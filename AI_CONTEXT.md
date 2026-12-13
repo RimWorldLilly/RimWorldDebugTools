@@ -28,7 +28,7 @@
 
 디버그 도구이므로 건설 청사진/프레임을 만드는 것이 아니라 완성된 객체를 즉시 생성하는 것을 기본 동작으로 한다.
 
-## 3. 현재 상태 (2026-12-07)
+## 3. 현재 상태 (2026-12-13)
 
 - 저장소는 2026-11-30에 생성된 신규 저장소였으며, 기존 구현을 유지할 필요가 없어 새 설계로 시작했다.
 - **C# 구현 1차(UI) 완료:** 모드 메타데이터, 메인 버튼 Def/Worker, 전체화면 MainTabWindow, 객체 카탈로그, 검색/그리드, 하단 재료/수량 설정, net10.0 프로젝트와 Build.bat을 추가했다.
@@ -59,7 +59,9 @@
 - 버튼은 플레이 중인 맵이 있을 때만 하단 메인 버튼 영역에 표시한다. 메인 메뉴·세계지도에는 표시하지 않는다.
 - 버튼을 누르면 전체화면 디버그 창을 연다.
 - 별도의 창 제목은 표시하지 않는다.
-- 창 내부 상단에는 디버그 페이지 탭을 둔다. 초기 탭은 '객체 생성' 하나만 만든다.
+- 창 내부 상단에는 디버그 페이지 탭을 둔다. 현재 탭은 '객체 생성'과 '텍스처 추출'이다. 기본 선택은 '객체 생성'이다.
+- 텍스처 추출 탭은 상단 검색(텍스처 이름/경로/모드명), 가변 열 바둑판 목록, 항목별 체크박스, 필터된 항목 전체 체크/해제, 선택 항목 PNG 추출 버튼을 제공한다. 목록은 별도 세로 스크롤 영역이며 검색/하단 작업 바는 고정한다. 타일에는 미리보기, 이름, 해상도를 표시한다.
+- 추출 경로는 게임 안의 폴더 탐색 창으로 지정한다. Windows Forms 등 OS 종속 UI 라이브러리를 추가하지 않는다. 추출은 선택 항목을 한 장씩 처리하고 진행률/성공/실패를 표시한다.
 - 탭 아래는 페이지 영역이다.
 - 객체 생성 페이지 왼쪽 카테고리 트리는 페이지 콘텐츠 너비의 약 2/15(13.3%, 기존 20% 폭의 2/3), 오른쪽 객체 영역은 약 13/15(86.7%)를 사용한다.
 - 왼쪽은 접고 펼칠 수 있는 계층형 객체 카테고리 트리이며 `모두 펼치기`/`모두 접기` 조작을 제공한다. 최상단에는 ★ 즐겨찾기 필터를 두고, 객체 타일 별표로 등록/해제한다. 즐겨찾기는 모드 전역 설정에 저장한다. 오른쪽은 선택한 노드와 그 하위 분류에 속한 객체 그리드다. 각 카테고리 행에 포함 객체 수를 표시하고, 좌우 영역은 각각 독립적으로 세로 스크롤한다.
@@ -86,6 +88,8 @@
 - `Verse/GenSpawn.cs`: `GenSpawn.Spawn`으로 지도에 Thing을 즉시 스폰한다.
 - `Verse/GenPlace.cs`: 아이템은 `GenPlace.TryPlaceThing`을 이용해 지정 위치 주변에 배치하고 기존 스택과 합칠 수 있다.
 - `Verse/Thing.cs`: 맵 스폰 시 `stackCount > def.stackLimit`이면 초과분을 잘라낸다. 1억을 단일 Thing의 stackCount로 설정하면 안 된다.
+- `Verse/ModContentPack.cs`와 `Verse/ModContentHolder.cs`: 활성 모드의 Texture2D contentList와 AssetBundle 목록/에셋 이름을 제공한다. 파일 기반 텍스처는 contentList에서 원본 상대 경로와 함께 수집하고, AssetBundle 항목은 Textures 경로 이름만 인덱싱한 뒤 실제 타일 표시/추출 시 지연 로드한다.
+- Unity `Resources.FindObjectsOfTypeAll<Texture2D>()`: 모드 콘텐츠 목록에 연결되지 않았지만 현재 메모리에 올라온 런타임 텍스처를 보조적으로 수집한다. 이 항목은 원본 파일 경로를 복원할 수 없으므로 Runtime 출처로 표시한다.
 - `Verse/Designator.cs`, `Verse/DesignatorManager.cs`, `RimWorld/Designator_Place.cs`: 선택된 배치 도구가 마우스 셀, 고스트 프리뷰, 셀 유효성 및 단일 셀 클릭을 처리하는 기본 구조다.
 
 ## 6. 목표 코드 구조
@@ -113,6 +117,12 @@ Source/
       ObjectEntry.cs
       ObjectGrid.cs
       ObjectSettingsBar.cs
+    TextureExtraction/
+      TextureExtractionPage.cs
+      TextureCatalog.cs
+      TextureEntry.cs
+      TextureFolderPickerWindow.cs
+      TextureExportProgressWindow.cs
   Objects/
     IObjectProvider.cs
     ObjectCatalog.cs
@@ -236,3 +246,13 @@ AI_CONTEXT.md
 - 컴파일 및 게임 내 검증은 실행하지 않았다. 사용자 환경에서 Build.bat과 세이브/월드 간 유지 여부 확인이 필요하다.
 
 - About.xml에는 modClass 필드를 추가하지 않는다. RimWorld 1.7의 LoadedModManager.CreateModClasses()가 로드된 모드 어셈블리에서 Verse.Mod 하위 클래스를 자동 검색하고 해당 ModContentPack으로 인스턴스화한다. ModSettings는 이 Mod 인스턴스의 GetSettings/WriteSettings 경로를 사용한다.
+
+
+## 최근 변경 (2026-12-13)
+
+- **텍스처 추출 탭 구현:** 상단에 객체 생성/텍스처 추출 페이지 탭을 추가했다. 기존 객체 생성 화면과 전체화면 레이아웃/탭 바를 공유한다.
+- **텍스처 카탈로그:** 활성 ModContentPack의 Texture2D contentList, AssetBundle의 Textures 경로 에셋, Unity Resources에 현재 존재하는 나머지 Texture2D를 수집한다. AssetBundle 텍스처는 카탈로그 검색/정렬 중 메모리에 전부 올리지 않고, 화면에 보이는 타일이나 추출 시 지연 로드한다.
+- **검색/선택 UI:** 이름·파일 경로·모드 이름·PackageId 부분 검색, 개별 타일 체크, 현재 필터 결과 전체 체크/해제, 선택 개수 표시, 검색 결과 개수, 목록 새로고침을 제공한다. 목록은 가변 열 그리드이며 보이는 행만 그린다.
+- **PNG 추출:** 게임 내 폴더 탐색 창으로 저장 폴더를 선택한다. 모드별 하위 폴더와 텍스처 상대 경로를 보존한다. 읽기 불가능한 텍스처를 처리하기 위해 RenderTexture로 복사 후 ReadPixels/EncodeToPNG를 수행한다. 프레임당 한 장씩 처리하며 성공/실패 개수를 표시한다.
+- **범위 및 제한:** 실제 게임에서 현재 활성 상태인 모드/번들과 Unity 메모리에 올라온 텍스처가 대상이다. 현재 로드되지 않은 비활성 모드의 파일이나 모든 원본 파일 시스템 텍스처를 목록화하는 기능은 아니다. Runtime 항목은 알려진 원본 파일 경로가 없을 수 있다.
+- **검증 상태:** GitHub 소스 반영 완료 전/후 모두 이 실행 환경에서 RimWorld 1.7 DLL과 dotnet CLI를 이용한 컴파일 및 게임 내 실행 테스트는 수행하지 못했다. 사용자의 1.7 설치에서 Build.bat 빌드, 탭 전환, 검색/체크, PNG 출력/알파/색상/방향 확인이 필요하다.
