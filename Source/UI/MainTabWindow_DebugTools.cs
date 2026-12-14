@@ -1,6 +1,7 @@
 using ModSpawnRequest = Lilly.RimWorldDebugTools.Objects.SpawnRequest;
 using Lilly.RimWorldDebugTools;
 using Lilly.RimWorldDebugTools.Placement;
+using Lilly.RimWorldDebugTools.UI.PawnGeneration;
 using Lilly.RimWorldDebugTools.UI.TextureExtraction;
 using RimWorld.Planet;
 using UnityEngine;
@@ -15,6 +16,7 @@ namespace Lilly.RimWorldDebugTools.UI
     public sealed class MainTabWindow_DebugTools : MainTabWindow
     {
         private readonly ObjectCreation.ObjectCreationPage objectCreationPage;
+        private readonly PawnGenerationPage pawnGenerationPage;
         private readonly TextureExtractionPage textureExtractionPage;
         private int selectedPage;
 
@@ -31,6 +33,7 @@ namespace Lilly.RimWorldDebugTools.UI
         public MainTabWindow_DebugTools()
         {
             objectCreationPage = new ObjectCreation.ObjectCreationPage(ModEntry.Instance?.Settings);
+            pawnGenerationPage = new PawnGenerationPage();
             textureExtractionPage = new TextureExtractionPage();
             selectedPage = 0;
 
@@ -68,14 +71,20 @@ namespace Lilly.RimWorldDebugTools.UI
             Widgets.DrawBoxSolid(tabBarRect, new Color(0.16f, 0.16f, 0.16f, 1f));
 
             Rect objectTabRect = new Rect(tabBarRect.x + 6f, tabBarRect.y + 3f, tabWidth, 32f);
-            Rect textureTabRect = new Rect(
+            Rect pawnTabRect = new Rect(
                 objectTabRect.xMax + tabGap,
+                tabBarRect.y + 3f,
+                tabWidth,
+                32f);
+            Rect textureTabRect = new Rect(
+                pawnTabRect.xMax + tabGap,
                 tabBarRect.y + 3f,
                 tabWidth,
                 32f);
 
             DrawPageTab(objectTabRect, "객체 생성", 0);
-            DrawPageTab(textureTabRect, "텍스처 추출", 1);
+            DrawPageTab(pawnTabRect, "폰 생성", 1);
+            DrawPageTab(textureTabRect, "텍스처 추출", 2);
 
             Rect pageRect = new Rect(
                 inRect.x + 8f,
@@ -86,6 +95,10 @@ namespace Lilly.RimWorldDebugTools.UI
             if (selectedPage == 0)
             {
                 objectCreationPage.Draw(pageRect, BeginPlacement);
+            }
+            else if (selectedPage == 1)
+            {
+                pawnGenerationPage.Draw(pageRect);
             }
             else
             {

@@ -279,3 +279,18 @@ AI_CONTEXT.md
 - 많은 이미지가 한 번에 동기 처리되어 게임이 멈추지 않도록 진행 창이 프레임당 한 이미지를 변환한다. 성공/실패 숫자와 일부 오류 메시지를 보여 준다.
 - 범위 제한: 활성 모드의 등록 텍스처, 로드된 모드 AssetBundle의 Textures 경로 항목, 현재 Unity Resources에 존재하는 런타임 텍스처다. 비활성/미로드 콘텐츠의 원본 파일을 무조건 검색하지 않는다. 런타임 fallback 텍스처는 알려진 원본 경로가 없을 수 있다.
 - 검증 상태: 컴파일과 실제 게임 테스트는 실행되지 않았다. 사용자 RimWorld 1.7 환경에서 Build.bat, 목록 크기/검색 성능, AssetBundle 접근, 알파 채널/색상/상하 방향, 대형 텍스처 및 실패 복구 테스트가 필요하다.
+
+
+## 13. 폰 생성 페이지
+
+상단 내부 탭은 객체 생성, 폰 생성, 텍스처 추출 세 개다. 폰 생성 페이지는 객체 생성의 ThingDef 배치 파이프라인과 분리한다.
+
+- 왼쪽 패널은 전체 폰을 소속 모드별로 묶고 모드 이름/PackageId 검색을 제공한다. 월드 폰의 출처는 PawnKindDef의 modContentPack을 우선 사용하고 없으면 종족 ThingDef의 modContentPack을 사용한다. 고정 폰은 FixedPawnDef.modContentPack을 사용한다.
+- 오른쪽은 폰 Label/DefName 검색, 전체/월드 폰/고정 폰 필터, 정사각형 타일 그리드와 독립 스크롤을 제공한다.
+- 월드 폰 원본은 Find.WorldPawns.AllPawnsAlive이다. 선택 후 같은 race를 가진 PawnKindDef 중 생성 종류를 선택하고 PawnGenerator.RedressPawn 및 GenSpawn.Spawn으로 기존 Pawn을 현재 지도에 배치한다.
+- 미리보기는 PortraitsCache.Get(pawn, size, Rot4.South, ...)로 제공한다. 폰 목록을 만들기 위해 모든 Def에 대해 Pawn을 생성하지 않는다. 그리드는 화면에 보이는 행만 그려 초상화 렌더링을 지연한다.
+- Fixed Pawn Generate는 선택 기능이다. About.xml에는 loadAfter만 선언하고 modDependencies 또는 csproj Assembly Reference를 선언하지 않는다. FixedPawnOptionalApi가 AppDomain.CurrentDomain.GetAssemblies()에서 FixedPawnGenerate.FixedPawnDef와 FixedPawnGenerate.FixedPawnUtility를 검색하고, 활성 ModContentPack의 AllDefs에서 고정 폰 항목을 가져온다.
+- 고정 폰 미리보기는 GenerateFixedPawnWithDef(def, false)를 호출한다. Unique Def에 이미 관리 대상 Pawn이 있으면 해당 Pawn을 재사용한다. 리플렉션 생성 중 Fixed Pawn Generate가 설정하는 CurPawnDef 값을 호출 이전 값으로 복원한다. 직접 생성한 미리보기 Pawn만 제한된 캐시에서 제거한다.
+- 고정 폰 실제 생성은 원본 GenerateFixedPawnWithDef(def, true)를 호출하고 GenPlace.TryPlaceThing(..., ThingPlaceMode.Near)로 마우스 셀 근처에 배치한다.
+- Fixed Pawn Generate가 없으면 고정 폰 Def를 표시하지 않고 안내 문구만 제공한다. 월드 폰 브라우징/생성은 계속 작동한다.
+- 검증 미완료: 사용자 RimWorld 1.7 설치 환경에서 빌드 및 게임 테스트가 필요하다. 모드 미설치/설치 상태, 초상화 렌더링, 미리보기 Pawn 정리, 고유 폰 재사용/배치를 확인한다.
