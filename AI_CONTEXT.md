@@ -38,7 +38,12 @@
 - 구조물/식물은 `GenSpawn.CanSpawnAt` 및 PlaceWorker 검증 후 완성된 Thing을 직접 스폰한다. 구조물은 기본 회전 키를 지원한다. 아이템은 Near 배치로 stackLimit 이하 스택을 처리한다.
 - 아이템 생성 큐는 프레임당 최대 8개 스택을 시도하고, 배치된 실제 수량을 추적한다. 공간 부족 시 남은 수량과 함께 중단하며 우클릭/Escape로 취소하면 생성량/남은 양을 보고한다.
 - 전역 즐겨찾기: ThingDef.defName 목록을 모드 전역 ModSettings에 저장한다. 계층형 트리 맨 위에 ★ 즐겨찾기 필터가 있고, 각 객체 타일 별표로 등록/해제한다. 클릭 즉시 WriteSettings()로 저장한다.
-- **폰 생성 페이지 구현:** 상단 탭에 폰 생성을 추가했다. 좌측에는 출처 모드별 폰 목록과 모드 검색, 우측에는 폰 검색/전체·월드 폰·고정 폰 필터/정사각형 미리보기 그리드를 배치한다. 기존 객체 생성과 텍스처 추출 페이지는 유지한다.\n- 월드 폰은 Find.WorldPawns.AllPawnsAlive에서 읽고, kindDef.modContentPack 또는 종족 Def 소속 모드로 분류한다. 타일을 선택하면 동일 종족의 PawnKindDef를 선택하고 기존 월드 폰을 PawnGenerator.RedressPawn으로 재정비한 뒤 마우스 셀에 배치한다.\n- 미리보기는 화면에 보이는 타일만 그리며 PortraitsCache.Get을 사용한다. 모든 폰을 미리 생성하지 않는다.\n- Fixed Pawn Generate는 선택 연동이다. About.xml에 loadAfter만 선언하며 필수 의존성이나 DLL 컴파일 참조는 추가하지 않았다. 런타임 리플렉션으로 FixedPawnDef를 탐색하고 원본 GenerateFixedPawnWithDef를 호출한다. 모드가 없으면 월드 폰 기능만 표시한다.\n- 고정 폰 미리보기는 GenerateFixedPawnWithDef(def, false)로 요청하고 최대 24개만 캐시한다. CurPawnDef의 이전 값을 호출 후 복원하며, 모드에서 생성한 미리보기 폰만 캐시 제거 시 파괴한다. Unique 폰이 이미 등록되어 있으면 기존 폰을 미리보기로 사용한다.\n- **미구현:** TerrainDef 지형, 기타 특수 생성기, 예상 스택 대량 확인 대화상자, 다국어 keyed 번역, 게임 내 UI/생성 테스트.
+- **폰 생성 페이지 구현:** 상단 탭에 폰 생성을 추가했다. 좌측에는 출처 모드별 폰 목록과 모드 검색, 우측에는 폰 검색/전체·월드 폰·고정 폰 필터/정사각형 미리보기 그리드를 배치한다. 기존 객체 생성과 텍스처 추출 페이지는 유지한다.
+- 월드 폰은 Find.WorldPawns.AllPawnsAlive에서 읽고, kindDef.modContentPack 또는 종족 Def 소속 모드로 분류한다. 타일을 선택하면 동일 종족의 PawnKindDef를 선택하고 기존 월드 폰을 PawnGenerator.RedressPawn으로 재정비한 뒤 마우스 셀에 배치한다.
+- 미리보기는 화면에 보이는 타일만 그리며 PortraitsCache.Get을 사용한다. 모든 폰을 미리 생성하지 않는다.
+- Fixed Pawn Generate는 선택 연동이다. About.xml에 loadAfter만 선언하며 필수 의존성이나 DLL 컴파일 참조는 추가하지 않았다. 런타임 리플렉션으로 FixedPawnDef를 탐색하고 원본 GenerateFixedPawnWithDef를 호출한다. 모드가 없으면 월드 폰 기능만 표시한다.
+- 고정 폰 미리보기는 GenerateFixedPawnWithDef(def, false)로 요청하고 최대 24개만 캐시한다. CurPawnDef의 이전 값을 호출 후 복원하며, 모드에서 생성한 미리보기 폰만 캐시 제거 시 파괴한다. Unique 폰이 이미 등록되어 있으면 기존 폰을 미리보기로 사용한다.
+- **미구현:** TerrainDef 지형, 기타 특수 생성기, 예상 스택 대량 확인 대화상자, 다국어 keyed 번역, 게임 내 UI/생성 테스트.
 - 컴파일 및 게임 실행 검증은 아직 하지 않았다. 이 작업 환경에는 `dotnet` CLI와 RimWorld 설치 DLL이 없어 컴파일을 실행할 수 없었다. 사용자의 게임 환경에서 Build.bat 실행이 필요하다.
 - 사용자 환경의 첫 빌드에서 `Designator_DebugPlace.cs`에 `CS0104` 이름 충돌 오류가 보고되었다. `Lilly.RimWorldDebugTools.Objects.SpawnRequest`와 `RimWorld.SpawnRequest`가 충돌한 것으로, 모드 타입을 `ModSpawnRequest` 별칭으로 명시해 수정했으며 수정 후 재빌드 결과는 아직 확인되지 않았다.
 - 두 번째 사용자 빌드에서 확인된 9개 오류는 `Verse.UI`/모드 UI 네임스페이스 이름 가림, `ThingSpawnHandler` 네임스페이스 누락, MainTabWindow의 SpawnRequest 충돌, `Verse.Sound` 확장 메서드 네임스페이스 누락이었다. `Verse.UI` 완전 수식, `ModSpawnRequest` 별칭, Objects/Verse.Sound using을 반영했다. 수정 후 컴파일은 아직 확인되지 않았다.

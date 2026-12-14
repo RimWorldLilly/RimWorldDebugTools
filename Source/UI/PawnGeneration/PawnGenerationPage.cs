@@ -617,6 +617,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             if (pawn == null)
             {
                 fixedPreviewCache[key] = new PreviewEntry(null, false);
+                fixedPreviewOrder.Enqueue(key);
                 return null;
             }
 
