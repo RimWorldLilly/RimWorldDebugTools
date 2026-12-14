@@ -114,6 +114,9 @@ Source/
   UI/
     MainButtonWorker_DebugTools.cs
     MainTabWindow_DebugTools.cs
+    PawnGeneration/
+      PawnGenerationPage.cs
+      FixedPawnOptionalApi (PawnGenerationPage.cs 내부 리플렉션 어댑터)
     ObjectCreation/
       ObjectCreationPage.cs
       ObjectCategoryProvider.cs
@@ -212,11 +215,11 @@ AI_CONTEXT.md
 
 ## 12. 다음 작업
 
-1. 사용자 PC의 RimWorld 1.7 설치 환경에서 Build.bat을 실행해 컴파일 오류를 수정한다.
-2. 실제 게임에서 버튼 표시 조건, 전체화면 UI, 아이콘 없는 Def, 재료 선택, 구조물/식물 프리뷰와 직접 생성, 회전, PlaceWorker를 검증한다.
-3. 아이템 1개/stackLimit 경계/다중 스택/부분 병합/공간 부족/Escape 취소를 테스트한다.
+1. 사용자 PC의 RimWorld 1.7 설치 환경에서 Build.bat을 실행해 컴파일 오류를 수정하고, 새 1.7/Assemblies/RimWorldDebugTools.dll을 생성한다.
+2. 실제 게임에서 버튼 표시 조건, 전체화면 UI, 세 탭 전환, 폰 타일 초상화, 월드 폰 재정비/배치, FPG 설치/미설치 상태의 동작을 검증한다. 객체 생성 페이지의 아이콘 없는 Def, 재료 선택, 구조물/식물 프리뷰와 직접 생성, 회전, PlaceWorker도 검증한다.
+3. 폰 미리보기 캐시의 상한/정리, Unique 고정 폰 재사용과 배치, 아이템 1개/stackLimit 경계/다중 스택/부분 병합/공간 부족/Escape 취소를 테스트한다.
 4. 예상 스택 수가 큰 요청에 대한 확인 대화상자 및 안전 상한/경고 정책을 추가한다.
-5. 생명체(PawnKindDef/PawnGenerator), 지형(TerrainDef), 기타 특수 객체의 전용 Provider/Handler를 추가한다.
+5. TerrainDef 지형과 기타 특수 객체의 전용 Provider/Handler를 추가한다. PawnKindDef 및 선택적 Fixed Pawn Generate 목록은 PawnGenerationPage에서 구현했다.
 6. 다국어 keyed 번역과 독립된 객체/카테고리 검색 입력의 게임 내 표시·사용성을 검증한다. 카테고리 검색 결과에는 일치 노드와 상위 경로만 표시하고, 검색어 삭제 시 원래 트리 접힘/펼침 상태가 복원되는지 확인한다.
 7. 이후 모든 구현 요청에서도 AI_CONTEXT.md와 새 HANDOFF 문서를 함께 갱신한다.
 

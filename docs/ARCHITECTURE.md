@@ -146,6 +146,9 @@ Source/
   UI/
     MainButtonWorker_DebugTools.cs
     MainTabWindow_DebugTools.cs
+    PawnGeneration/
+      PawnGenerationPage.cs
+      FixedPawnOptionalApi (리플렉션 어댑터)
     ObjectCreation/
       ObjectCreationPage.cs
       ObjectCategoryProvider.cs
