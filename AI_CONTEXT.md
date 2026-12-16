@@ -273,7 +273,7 @@ AI_CONTEXT.md
 - 폰 생성 탭을 추가했다. 기존 객체 생성 및 텍스처 추출 탭을 유지하면서 세 페이지를 연결했다.
 - 좌측 모드 목록은 월드 폰의 PawnKindDef/종족 ThingDef 소속 모드와 고정 폰 Def 소속 모드를 그룹화한다. 우측에는 폰 검색, 전체/월드/고정 필터, 정사각형 초상화 타일이 있다.
 - 월드 폰은 Find.WorldPawns.AllPawnsAlive에서 읽는다. 선택 후 같은 race의 PawnKindDef를 선택할 수 있으며 PawnGenerator.RedressPawn과 GenSpawn.Spawn으로 기존 Pawn을 현재 맵에 배치한다.
-- 0.2.120부터 폰 타일은 실제 초상화를 PNG로 디스크 캐시한다. 캐시 유효성은 Pawn/Def 외형 서명과 렌더 트리 그래픽 경로별 활성 모드 텍스처 파일 크기/수정 시각으로 확인한다. 메모리에는 최근 64개만 유지하고 화면에 보이는 타일을 Repaint당 최대 한 개, 작업 사이 최소 0.08초 간격으로 처리한다.
+- 0.2.140부터 폰 타일은 실제 초상화를 PNG로 디스크 캐시한다. 캐시 유효성은 Pawn/Def 외형 서명과 렌더 트리 그래픽 경로별 활성 모드 텍스처 파일 크기/수정 시각으로 확인한다. 메모리에는 최근 64개만 유지하고 화면에 보이는 타일을 Repaint당 최대 한 개, 작업 사이 최소 0.08초 간격으로 처리한다.
 - Fixed Pawn Generate는 About.xml의 loadAfter만 사용한다. 필수 modDependencies와 csproj DLL 참조는 없다. 런타임 리플렉션으로 FPG Def와 생성 유틸리티를 조회한다.
 - 고정 폰 미리보기 Pawn은 PNG 캐시 미스 시에만 생성하며 임시 Pawn 캐시 상한은 1개다. Unique 폰의 기존 등록 개체가 있으면 재사용하며, CurPawnDef의 이전 값을 복구한다.
 - 빌드와 인게임 테스트는 수행하지 않았다. 기존 추적 DLL은 새 소스의 Build.bat 재실행 전까지 업데이트되지 않는다.
@@ -282,7 +282,7 @@ AI_CONTEXT.md
 ## 최근 변경 (2026-12-16) — 폰 생성 페이지 긴급 성능 완화
 
 - 사용자가 폰 생성 페이지 진입 직후 게임을 플레이할 수 없을 정도의 랙을 보고했다.
-- 모든 타일에서 동기식 PortraitsCache.Get과 고정 Pawn 생성이 반복되던 경로를 제거했다. 후속 0.2.120에서 실제 초상화를 영구 PNG 캐시로 저장하고, 가시 타일당 Repaint당 최대 한 개, 작업 사이 최소 0.08초 간격으로 순차 생성하도록 개선했다.
+- 모든 타일에서 동기식 PortraitsCache.Get과 고정 Pawn 생성이 반복되던 경로를 제거했다. 후속 0.2.140에서 실제 초상화를 영구 PNG 캐시로 저장하고, 가시 타일당 Repaint당 최대 한 개, 작업 사이 최소 0.08초 간격으로 순차 생성하도록 개선했다.
 - 예전 "선택 폰 실물 초상화" 체크박스는 제거했으며, 타일과 하단 선택 미리보기가 같은 PNG 캐시를 공유한다.
 - 고정 폰 임시 미리보기 캐시는 최대 1개로 낮췄다. 새 항목 선택 시 이전 임시 미리보기는 바로 정리한다.
 - DrawSelectionFooter에서 매 Repaint마다 전체 폰 목록을 FirstOrDefault로 선형 탐색하던 부분을 selectedEntry 필드로 바꿨다. 모드 패널의 전체 항목 수도 매 Repaint 전체 순회 대신 사전 생성된 ModGroup.Count 합계를 사용한다.
@@ -290,7 +290,7 @@ AI_CONTEXT.md
 - 컴파일/인게임 검증은 아직 수행하지 않았다. 긴급 적용 후 사용자 환경에서 Build.bat 실행 및 프레임/VRAM 확인이 필요하다.
 
 
-## 최근 변경 (2026-12-16) — 폰 타일 영구 PNG 캐시 (v0.2.120)
+## 최근 변경 (2026-12-16) — 폰 타일 영구 PNG 캐시 (v0.2.140)
 
 - 새 파일: `Source/UI/PawnGeneration/PawnTileImageCache.cs`.
 - 캐시 위치: `GenFilePaths.ConfigFolderPath/RimWorldDebugTools/PawnTileCache`. 폰 Entry 키의 SHA-256 해시를 파일명으로 사용하고 `.png`와 `.meta`를 쌍으로 저장한다.
