@@ -306,3 +306,16 @@ AI_CONTEXT.md
 - Fixed Pawn Generate의 실제 preview pawn 생성은 선택된 Def에 대해서만 수행하고 캐시 상한은 1개다. 새 선택이나 기능 비활성화 시 임시 미리보기 Pawn을 정리한다.
 - 매 GUI Repaint에서 전체 Pawn 카탈로그를 선형 검색하지 않는다. 선택 항목은 참조로 유지하고, 모드 그룹별 합계는 이미 만들어진 카운트에서 계산한다.
 - 수천 개가 넘는 Pawn 목록에서 여전히 초기 목록 구축이 느리면 다음 단계로 가시 범위 기반 또는 페이지 단위 목록 구축을 추가한다.
+
+
+## 15. 폰 타일 영구 PNG 썸네일 캐시 (v0.2.120)
+
+- 구현 파일은 `Source/UI/PawnGeneration/PawnTileImageCache.cs`이며, 폰 브라우저에서만 사용한다. 캐시 루트는 `GenFilePaths.ConfigFolderPath/RimWorldDebugTools/PawnTileCache`다.
+- 각 폰 Entry 키를 SHA-256으로 해시한 파일명에 `.png`와 `.meta`를 저장한다. 메모리 캐시와 디스크 캐시를 분리한다. 메모리 캐시는 LRU 최대 64개이며 디스크 PNG는 재실행 후에도 유지한다.
+- 메타데이터는 버전, 합성 서명, 렌더 트리에서 수집한 Graphic.path/maskPath 목록을 보유한다. 합성 서명은 현재 Pawn/Def 외형 서명과 그래픽 경로별 활성 모드 텍스처 출처의 파일 크기 및 UTC 수정 시각을 해시한 값이다.
+- 월드 Pawn 서명에는 고유 ThingID, pawn/race/kind Def, body/head/hair/beard/tattoo Def, 헤어/피부/개체 색상, apparel/stuff/색상, genes, hediffs, rot draw mode를 포함한다. Def 반사 서명은 tex/graphic/path/color/body/head 등 시각 관련 필드와 GraphicData 같은 중첩 렌더 설정을 포함한다.
+- Fixed Pawn 서명에는 FixedPawnDef와 연결된 PawnKindDef/race Def를 포함한다. 디스크 캐시가 유효하면 미리보기 Pawn을 생성하지 않는다. 캐시 미스일 때만 원본 Fixed Pawn Generate 유틸리티를 통해 미리보기 Pawn을 요청하며 임시 Pawn 캐시는 최대 1개다.
+- 그리드 가시 범위의 항목만 큐에 등록한다. GUI Repaint당 최대 한 항목만 디스크 PNG 로드 또는 실제 Pawn 렌더링/PNG 저장을 진행한다. 이로써 최초 화면 진입 시 전체 카탈로그를 한 프레임에 렌더링하지 않는다.
+- 캐시 로드/생성이 끝나기 전에는 기존 Def 아이콘을 표시한다. 완료되면 타일 및 하단 선택 미리보기가 동일한 PNG Texture2D를 공유한다. 과거의 선택 초상화 체크박스는 제거했다.
+- 캐시 검증은 Def 외형 서명과 기록된 그래픽 경로의 활성 텍스처 출처를 확인한다. 파일 크기 또는 수정 시각이 달라지면 재생성한다. 현재 loose texture 파일의 변경 감지를 기본으로 하며 AssetBundle에만 존재하는 텍스처는 로드 상태/경로 기준으로 추적된다.
+- 사용자 환경 Build.bat 컴파일, 게임 내 FPS/VRAM, 첫 캐시 생성과 재실행 캐시 적중, Def/PNG 수정 후 개별 재생성 검증은 아직 필요하다.
