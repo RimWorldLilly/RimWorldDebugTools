@@ -45,8 +45,6 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             if (!memory.TryGetValue(key, out item) || item.Texture == null)
                 return null;
 
-            lru.Remove(item.Node);
-            lru.AddFirst(item.Node);
             return item.Texture;
         }
 
