@@ -6,7 +6,7 @@
 
 ## 변경 요약
 
-- 버전: 0.2.120 (RimWorld 1.7 전용).
+- 버전: 0.2.140 (RimWorld 1.7 전용).
 - 새 파일: Source/UI/PawnGeneration/PawnTileImageCache.cs.
 - 폰 타일 미리보기는 실제 Pawn 초상화를 PNG로 저장한다. 저장 위치는 GenFilePaths.ConfigFolderPath/RimWorldDebugTools/PawnTileCache.
 - 파일명은 폰 Entry 키를 SHA-256으로 해시해 구성하고, 썸네일 .png와 검증 정보 .meta를 함께 저장한다.
