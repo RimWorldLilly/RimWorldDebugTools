@@ -70,11 +70,19 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 QueueAllPawnTileImages();
         }
 
-        public void OnPageClosed()
+        public void OnPageHidden()
         {
             if (!pageVisible)
                 return;
 
+            pageVisible = false;
+            pendingTileImageEntries.Clear();
+            pendingTileImageKeys.Clear();
+            validatedTileImageKeys.Clear();
+        }
+
+        public void OnWindowClosed()
+        {
             pageVisible = false;
             pendingTileImageEntries.Clear();
             pendingTileImageKeys.Clear();
