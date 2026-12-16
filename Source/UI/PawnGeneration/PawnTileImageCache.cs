@@ -268,7 +268,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                     object value;
                     try { value = field.GetValue(def); }
                     catch { continue; }
-                    AddFieldValue(b, field.Name, value);
+                    AddFieldValue(b, field.Name, value, 2);
                 }
             }
         }
@@ -285,7 +285,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 n.Contains("stuff") || n.Contains("drawsize") || n.Contains("rotation");
         }
 
-        private static void AddFieldValue(StringBuilder b, string name, object value)
+        private static void AddFieldValue(StringBuilder b, string name, object value, int nestedDepth)
         {
             b.Append(name).Append('=');
             if (value == null)
@@ -324,6 +324,8 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                             .Append(':').Append(itemDef.defName).Append(',');
                     else if (item is string || (item != null && (item.GetType().IsPrimitive || item.GetType().IsEnum)))
                         b.Append(Convert.ToString(item, CultureInfo.InvariantCulture)).Append(',');
+                    else if (nestedDepth > 0 && item != null)
+                        AppendNestedObject(b, item, nestedDepth - 1);
                 }
                 b.Append('|');
                 return;
@@ -332,7 +334,48 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             Type t = value.GetType();
             if (t.IsPrimitive || t.IsEnum || value is decimal || value is Color ||
                 value is Color32 || value is Vector2 || value is Vector3)
+            {
                 b.Append(Convert.ToString(value, CultureInfo.InvariantCulture)).Append('|');
+                return;
+            }
+
+            if (nestedDepth > 0)
+                AppendNestedObject(b, value, nestedDepth - 1);
+            else
+                b.Append(t.FullName).Append('|');
+        }
+
+        private static void AppendNestedObject(StringBuilder b, object value, int nestedDepth)
+        {
+            if (value == null || nestedDepth < 0)
+                return;
+
+            Type type = value.GetType();
+            string namespaceName = type.Namespace ?? string.Empty;
+            if (namespaceName.StartsWith("System", StringComparison.Ordinal) ||
+                namespaceName.StartsWith("UnityEngine", StringComparison.Ordinal))
+            {
+                b.Append(type.FullName).Append('|');
+                return;
+            }
+
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public |
+                BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            FieldInfo[] fields = type.GetFields(flags);
+            Array.Sort(fields, (x, y) => StringComparer.Ordinal.Compare(x.Name, y.Name));
+
+            foreach (FieldInfo field in fields)
+            {
+                if (field.IsStatic || !IsVisualField(field.Name))
+                    continue;
+
+                object nested;
+                try { nested = field.GetValue(value); }
+                catch { continue; }
+
+                b.Append(type.FullName).Append('.').Append(field.Name).Append('=');
+                AddFieldValue(b, field.Name, nested, nestedDepth);
+            }
         }
 
         private static void AddColor(StringBuilder b, Color c)
