@@ -127,14 +127,8 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 throw new InvalidOperationException("폰 썸네일 PNG 인코딩 결과가 비어 있습니다.");
 
             Directory.CreateDirectory(directory);
-            StringBuilder meta = new StringBuilder();
-            meta.AppendLine("PWT1");
-            meta.AppendLine(CompositeSignature(appearanceSignature, paths));
-            foreach (string path in paths)
-                meta.AppendLine(Convert.ToBase64String(Encoding.UTF8.GetBytes(path)));
-
             string compositeSignature = CompositeSignature(appearanceSignature, paths);
-            meta.Clear();
+            StringBuilder meta = new StringBuilder();
             meta.AppendLine("PWT1");
             meta.AppendLine(compositeSignature);
             foreach (string path in paths)
