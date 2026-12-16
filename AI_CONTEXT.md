@@ -41,7 +41,7 @@
 - **폰 생성 페이지 구현:** 상단 탭에 폰 생성을 추가했다. 좌측에는 출처 모드별 폰 목록과 모드 검색, 우측에는 폰 검색/전체·월드 폰·고정 폰 필터/정사각형 미리보기 그리드를 배치한다. 기존 객체 생성과 텍스처 추출 페이지는 유지한다.
 - 월드 폰은 Find.WorldPawns.AllPawnsAlive에서 읽고, kindDef.modContentPack 또는 종족 Def 소속 모드로 분류한다. 타일을 선택하면 동일 종족의 PawnKindDef를 선택하고 기존 월드 폰을 PawnGenerator.RedressPawn으로 재정비한 뒤 마우스 셀에 배치한다.
 - 폰 타일은 실제 Pawn 초상화를 96px 기준 PNG로 만들어 Config/RimWorldDebugTools/PawnTileCache에 저장한다. 이후 실행에서 디스크 PNG와 메타데이터가 유효하면 Pawn을 다시 렌더링하지 않는다.
-- 화면에 보이는 타일만 처리 큐에 넣으며 Repaint당 최대 한 건, 작업 사이 최소 0.08초 간격으로 디스크 PNG를 로드하거나 렌더링/저장한다. 캐시가 준비되기 전에는 기존 Def 아이콘을 표시한다.
+- 폰 생성 페이지 진입 시 폰 카탈로그의 전체 항목을 프리로드 큐에 넣는다. 디스크 PNG 캐시 적중은 Repaint당 최대 8개씩 처리하고, 캐시 미스/무효 썸네일의 새 Pawn 렌더링/PNG 생성은 작업 간 최소 0.08초 간격으로 한 건씩 수행한다. 처리 전에는 Def 아이콘을 표시한다.
 - 메모리 텍스처는 LRU 최대 64개이며, 원본 PNG 크기/수정 시각 또는 Def/외형 서명이 변경되면 해당 썸네일을 다시 만든다.
 - Fixed Pawn Generate는 선택 연동이다. About.xml에 loadAfter만 선언하며 필수 의존성이나 DLL 컴파일 참조는 추가하지 않았다. 런타임 리플렉션으로 FixedPawnDef를 탐색하고 원본 GenerateFixedPawnWithDef를 호출한다. 모드가 없으면 월드 폰 기능만 표시한다.
 - 고정 폰 PNG 캐시가 없거나 무효할 때만 GenerateFixedPawnWithDef(def, false)를 호출한다. 임시 Pawn 캐시 상한은 1개이며 CurPawnDef의 이전 값을 복원한다. 모드에서 생성한 미리보기 Pawn만 캐시 제거 시 파괴하고 Unique 폰이 이미 등록되어 있으면 기존 폰을 사용한다.
