@@ -21,6 +21,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private const float TileGap = 6f;
         private const int MaxCachedFixedPreviews = 1;
         private const float PawnTileImageProcessInterval = 0.08f;
+        private const int MaxCachedTileLoadsPerDraw = 8;
 
         private readonly List<PawnEntry> allEntries = new List<PawnEntry>();
         private readonly List<PawnEntry> filteredEntries = new List<PawnEntry>();
@@ -28,11 +29,9 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private readonly Dictionary<string, PreviewEntry> fixedPreviewCache =
             new Dictionary<string, PreviewEntry>(StringComparer.OrdinalIgnoreCase);
         private readonly Queue<string> fixedPreviewOrder = new Queue<string>();
-        private readonly PawnTileImageCache tileImageCache = new PawnTileImageCache();
+        private readonly PawnTileImageCache tileImageCache = PawnTileImageCacheSession.Cache;
         private readonly Queue<PawnEntry> pendingTileImageEntries = new Queue<PawnEntry>();
         private readonly HashSet<string> pendingTileImageKeys =
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        private readonly HashSet<string> visibleTileImageKeys =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> failedTileImageKeys =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -51,13 +50,40 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private ListFilter listFilter = ListFilter.All;
         private bool catalogLoaded;
         private bool filtersDirty = true;
+        private bool pageVisible;
         private float nextTileImageProcessTime;
+
+        public void OnPageOpened()
+        {
+            if (pageVisible)
+                return;
+
+            pageVisible = true;
+            PawnTileImageCacheSession.Open();
+            EnsureCatalog();
+            EnsureFilteredEntries();
+
+            if (pendingTileImageEntries.Count == 0)
+                QueueAllPawnTileImages();
+        }
+
+        public void OnPageClosed()
+        {
+            if (!pageVisible)
+                return;
+
+            pageVisible = false;
+            pendingTileImageEntries.Clear();
+            pendingTileImageKeys.Clear();
+            PawnTileImageCacheSession.Close();
+        }
 
         public void Draw(Rect inRect)
         {
             Widgets.DrawMenuSection(inRect);
             EnsureCatalog();
             EnsureFilteredEntries();
+            ProcessNextPawnTileImage();
 
             Rect footerRect = new Rect(
                 inRect.x + 1f,
@@ -96,10 +122,8 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private void RefreshCatalog()
         {
             ClearFixedPreviewCache();
-            tileImageCache.ClearMemory();
             pendingTileImageEntries.Clear();
             pendingTileImageKeys.Clear();
-            visibleTileImageKeys.Clear();
             failedTileImageKeys.Clear();
             allEntries.Clear();
 
@@ -151,6 +175,9 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             {
                 ClearSelection();
             }
+
+            if (pageVisible)
+                QueueAllPawnTileImages();
         }
 
         private void EnsureFilteredEntries()
@@ -486,12 +513,10 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 Widgets.EndScrollView();
             }
 
-            ProcessNextPawnTileImage();
         }
 
         private void DrawPawnTile(Rect tileRect, PawnEntry entry)
         {
-            visibleTileImageKeys.Add(entry.Key);
             bool selected = entry.Key == selectedEntryKey;
             Widgets.DrawBoxSolid(
                 tileRect,
@@ -524,7 +549,6 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             else
             {
                 DrawFallbackIcon(entry, portraitRect.ContractedBy(8f));
-                QueuePawnTileImage(entry);
             }
 
             GameFont oldFont = Text.Font;
@@ -567,43 +591,42 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             }
         }
 
-        private void QueuePawnTileImage(PawnEntry entry)
+        private void QueueAllPawnTileImages()
         {
-            if (entry == null || failedTileImageKeys.Contains(entry.Key))
-            {
-                return;
-            }
+            pendingTileImageEntries.Clear();
+            pendingTileImageKeys.Clear();
+            failedTileImageKeys.Clear();
 
-            if (pendingTileImageKeys.Add(entry.Key))
+            foreach (PawnEntry entry in allEntries)
             {
-                pendingTileImageEntries.Enqueue(entry);
+                if (entry != null && pendingTileImageKeys.Add(entry.Key))
+                    pendingTileImageEntries.Enqueue(entry);
             }
         }
 
         private void ProcessNextPawnTileImage()
         {
-            if (Event.current.type != EventType.Repaint ||
-                pendingTileImageEntries.Count == 0 ||
-                Time.realtimeSinceStartup < nextTileImageProcessTime)
+            if (!pageVisible ||
+                Event.current.type != EventType.Repaint ||
+                pendingTileImageEntries.Count == 0)
             {
                 return;
             }
 
-            while (pendingTileImageEntries.Count > 0)
+            int cacheLoadsThisDraw = 0;
+            while (pendingTileImageEntries.Count > 0 &&
+                cacheLoadsThisDraw < MaxCachedTileLoadsPerDraw)
             {
                 PawnEntry entry = pendingTileImageEntries.Dequeue();
                 pendingTileImageKeys.Remove(entry.Key);
 
-                if (!visibleTileImageKeys.Contains(entry.Key) ||
-                    tileImageCache.GetMemoryTexture(entry.Key) != null ||
-                    failedTileImageKeys.Contains(entry.Key))
-                {
+                if (failedTileImageKeys.Contains(entry.Key))
                     continue;
-                }
 
+                string signature;
                 try
                 {
-                    string signature = entry.IsFixedPawn
+                    signature = entry.IsFixedPawn
                         ? PawnTileImageCache.BuildFixedPawnSignature(
                             entry.FixedPawnDef,
                             FixedPawnOptionalApi.GetPawnKind(entry.FixedPawnDef),
@@ -613,17 +636,35 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                     Texture2D cachedTexture;
                     if (tileImageCache.TryLoad(entry.Key, signature, out cachedTexture))
                     {
-                        break;
+                        cacheLoadsThisDraw++;
+                        continue;
                     }
+                }
+                catch (Exception exception)
+                {
+                    failedTileImageKeys.Add(entry.Key);
+                    Log.Warning(
+                        "[RimWorld Debug Tools] Could not validate pawn tile PNG for " +
+                        entry.DefName + ": " + exception.Message);
+                    cacheLoadsThisDraw++;
+                    continue;
+                }
 
+                if (Time.realtimeSinceStartup < nextTileImageProcessTime)
+                {
+                    if (pendingTileImageKeys.Add(entry.Key))
+                        pendingTileImageEntries.Enqueue(entry);
+                    return;
+                }
+
+                try
+                {
                     Pawn pawn = entry.IsFixedPawn
                         ? GetFixedPreviewPawn(entry)
                         : entry.WorldPawn;
 
                     if (pawn == null || pawn.Destroyed)
-                    {
                         throw new InvalidOperationException("폰 미리보기를 생성할 수 없습니다.");
-                    }
 
                     List<string> graphicPaths = PawnTileImageCache.CollectPawnGraphicPaths(pawn);
                     RenderTexture portrait = PortraitsCache.Get(
@@ -638,12 +679,9 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                         true);
 
                     if (portrait == null)
-                    {
                         throw new InvalidOperationException("게임에서 폰 초상화를 반환하지 않았습니다.");
-                    }
 
                     tileImageCache.Save(entry.Key, signature, graphicPaths, portrait);
-                    break;
                 }
                 catch (Exception exception)
                 {
@@ -651,13 +689,16 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                     Log.Warning(
                         "[RimWorld Debug Tools] Could not create pawn tile PNG for " +
                         entry.DefName + ": " + exception.Message);
-                    break;
                 }
                 finally
                 {
                     nextTileImageProcessTime =
                         Time.realtimeSinceStartup + PawnTileImageProcessInterval;
                 }
+
+                // Only one cache miss (actual render) per interval. PNG cache hits
+                // above are batched so scrolling does not evict and reload thumbnails.
+                return;
             }
         }
 
