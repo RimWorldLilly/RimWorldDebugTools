@@ -42,7 +42,7 @@
 - 월드 폰은 Find.WorldPawns.AllPawnsAlive에서 읽고, kindDef.modContentPack 또는 종족 Def 소속 모드로 분류한다. 타일을 선택하면 동일 종족의 PawnKindDef를 선택하고 기존 월드 폰을 PawnGenerator.RedressPawn으로 재정비한 뒤 마우스 셀에 배치한다.
 - 폰 타일은 실제 Pawn 초상화를 96px 기준 PNG로 만들어 Config/RimWorldDebugTools/PawnTileCache에 저장한다. 이후 실행에서 디스크 PNG와 메타데이터가 유효하면 Pawn을 다시 렌더링하지 않는다.
 - 폰 생성 페이지 진입 시 폰 카탈로그의 전체 항목을 프리로드 큐에 넣는다. 디스크 PNG 캐시 적중은 Repaint당 최대 8개씩 처리하고, 캐시 미스/무효 썸네일의 새 Pawn 렌더링/PNG 생성은 작업 간 최소 0.08초 간격으로 한 건씩 수행한다. 처리 전에는 Def 아이콘을 표시한다.
-- 메모리 텍스처는 LRU 최대 64개이며, 원본 PNG 크기/수정 시각 또는 Def/외형 서명이 변경되면 해당 썸네일을 다시 만든다.
+- 메모리 Texture2D는 폰 생성 페이지/디버그 창이 열려 있는 동안 개수 제한 없이 유지한다. Def/외형 서명 및 원본 텍스처 파일 길이/UTC 수정 시각을 재검증하고, 변경된 항목만 PNG를 다시 만든다.
 - Fixed Pawn Generate는 선택 연동이다. About.xml에 loadAfter만 선언하며 필수 의존성이나 DLL 컴파일 참조는 추가하지 않았다. 런타임 리플렉션으로 FixedPawnDef를 탐색하고 원본 GenerateFixedPawnWithDef를 호출한다. 모드가 없으면 월드 폰 기능만 표시한다.
 - 고정 폰 PNG 캐시가 없거나 무효할 때만 GenerateFixedPawnWithDef(def, false)를 호출한다. 임시 Pawn 캐시 상한은 1개이며 CurPawnDef의 이전 값을 복원한다. 모드에서 생성한 미리보기 Pawn만 캐시 제거 시 파괴하고 Unique 폰이 이미 등록되어 있으면 기존 폰을 사용한다.
 - **미구현:** TerrainDef 지형, 기타 특수 생성기, 예상 스택 대량 확인 대화상자, 다국어 keyed 번역, 게임 내 UI/생성 테스트.
@@ -297,6 +297,18 @@ AI_CONTEXT.md
 - 월드 폰 캐시 서명은 ThingID, 종족/종류 Def, 체형/머리/헤어/수염/문신, 헤어/피부/폰 색상, 착용 의류/재료/색상, 유전자, hediff와 회전 모드를 포함한다. Def의 시각 관련 필드와 중첩 GraphicData/RaceProperties 값도 서명에 포함한다.
 - 고정 폰 캐시 서명은 FixedPawnDef, PawnKindDef, 종족 Def의 식별자와 시각 관련 필드를 포함한다. 캐시 미스에서만 임시 Pawn을 생성한다.
 - 메타데이터에는 PawnRenderTree의 Graphic.path/maskPath 목록과 활성 모드에서 선택된 텍스처 파일의 길이/UTC 수정 시각을 기록한다. 캐시 읽을 때 현재 Def 서명과 파일 상태를 다시 계산하여 하나라도 바뀌면 새 PNG를 만든다.
-- 기본 미리보기는 게임의 PortraitsCache 결과를 PNG로 인코딩한다. 메모리 LRU는 64개로 제한하고, 디스크 PNG는 재실행 후에도 재사용한다.
-- 가시 타일만 큐에 요청하며 Repaint당 최대 한 항목, 작업 사이 최소 0.08초 간격으로 캐시를 읽거나 생성한다. 캐시 미완료/오류 시 Def 아이콘으로 대체한다. 타일과 하단 선택 미리보기는 동일한 Texture2D 캐시를 사용한다.
-- 컴파일 및 인게임 테스트는 아직 수행하지 않았다. 사용자 RimWorld 1.7 환경에서 Build.bat와 최초 캐시 생성/재실행/원본 PNG 변경/Def 변경/스크롤/VRAM을 확인해야 한다.
+- 기본 미리보기는 게임의 PortraitsCache 결과를 PNG로 인코딩한다. 디스크 PNG는 재실행 후에도 재사용하며, 메모리에는 폰 생성 페이지 세션 동안 전체 로드 항목을 유지한다.
+- 폰 생성 페이지를 열면 전체 폰 카탈로그 항목을 큐에 넣는다. 캐시 적중 PNG는 Repaint당 최대 8개를 로드하고, 새 PNG 렌더링은 작업 간 최소 0.08초 간격으로 한 개씩 생성한다. 타일/하단 선택 미리보기는 같은 Texture2D를 공유한다.
+- 폰 탭에서 다른 내부 탭으로 이동하면 큐 처리는 멈추지만 메모리는 유지한다. 디버그 창 자체가 닫힌 뒤 60초가 지나면 자동 발견되는 GameComponent가 GameComponentUpdate에서 전체 Texture2D를 파괴하고 메모리 맵을 비운다. 60초 이내 다시 폰 페이지를 열면 해제 타이머를 취소하고 저장된 PNG/Def 서명을 확인해 재사용한다.
+- 컴파일 및 인게임 테스트는 아직 수행하지 않았다. 사용자 RimWorld 1.7 환경에서 Build.bat와 전체 카탈로그 프리로드/스크롤 왕복/디버그 창 닫기 후 60초 해제/60초 내 재개방/Def 및 원본 PNG 변경/FPS/VRAM을 확인해야 한다.
+
+
+## 최근 변경 (2026-12-16) — 폰 타일 메모리 수명 관리 (v0.2.154)
+
+- 사용자 요청에 따라 기존 메모리 LRU 최대 64개 제한을 제거했다. 같은 폰 페이지 세션에서 읽거나 생성한 모든 썸네일 Texture2D를 메모리에 유지한다.
+- 폰 페이지에 진입하면 현재 allEntries 전체를 프리로드 큐에 등록한다. 재사용 가능한 PNG는 GUI Repaint당 최대 8개씩 디스크/메모리 캐시에서 검증/로드한다. 실제 Pawn 렌더링이 필요한 캐시 미스는 최소 0.08초 간격으로 한 항목씩 생성해 스크롤/프레임 정지를 제한한다.
+- 폰 탭에서 객체 생성/텍스처 추출 탭으로 이동하면 프리로드 큐만 중지하고 캐시 메모리는 유지한다. 다시 폰 페이지로 돌아오면 전체 항목을 재검증한다.
+- 디버그 창의 PostClose 후 60초 유예시간을 시작한다. 60초 이내 창/폰 페이지를 다시 열면 타이머가 취소된다. 유예시간 경과 시 GameComponentUpdate가 모든 썸네일 Texture2D를 Destroy하고 메모리 딕셔너리를 비운다.
+- 수명 관리 컴포넌트: PawnTileImageCacheCleanupComponent. RimWorld 1.7의 Game.FillComponents가 GameComponent 하위 클래스를 자동 발견하므로 About.xml/수동 등록은 필요하지 않다.
+- 구현 파일: Source/UI/MainTabWindow_DebugTools.cs, Source/UI/PawnGeneration/PawnGenerationPage.cs, Source/UI/PawnGeneration/PawnTileImageCache.cs.
+- 새 인수인계: docs/HANDOFF/2026-12-16-020-pawn-cache-memory-lifecycle.md.
