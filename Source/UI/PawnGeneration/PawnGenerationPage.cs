@@ -27,6 +27,14 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private readonly Dictionary<string, PreviewEntry> fixedPreviewCache =
             new Dictionary<string, PreviewEntry>(StringComparer.OrdinalIgnoreCase);
         private readonly Queue<string> fixedPreviewOrder = new Queue<string>();
+        private readonly PawnTileImageCache tileImageCache = new PawnTileImageCache();
+        private readonly Queue<PawnEntry> pendingTileImageEntries = new Queue<PawnEntry>();
+        private readonly HashSet<string> pendingTileImageKeys =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> visibleTileImageKeys =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> failedTileImageKeys =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         private Vector2 modScrollPosition;
         private Vector2 pawnScrollPosition;
@@ -42,7 +50,6 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private ListFilter listFilter = ListFilter.All;
         private bool catalogLoaded;
         private bool filtersDirty = true;
-        private bool showSelectedPawnPortrait;
 
         public void Draw(Rect inRect)
         {
@@ -87,6 +94,10 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private void RefreshCatalog()
         {
             ClearFixedPreviewCache();
+            pendingTileImageEntries.Clear();
+            pendingTileImageKeys.Clear();
+            visibleTileImageKeys.Clear();
+            failedTileImageKeys.Clear();
             allEntries.Clear();
 
             if (Find.WorldPawns != null)
@@ -355,23 +366,17 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 "고정 폰",
                 ListFilter.FixedPawns);
 
-            bool showPortraitsBefore = showSelectedPawnPortrait;
-            Widgets.CheckboxLabeled(
-                new Rect(rect.x + 8f, rect.y + 66f, 250f, 20f),
-                "선택 폰 실물 초상화",
-                ref showSelectedPawnPortrait);
-
-            if (showPortraitsBefore && !showSelectedPawnPortrait)
-            {
-                ClearFixedPreviewCache();
-            }
-
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.MiddleRight;
             GUI.color = Color.gray;
+            Text.Anchor = TextAnchor.MiddleLeft;
+            Widgets.Label(
+                new Rect(rect.x + 8f, rect.y + 66f, 250f, 20f),
+                "실물 PNG 썸네일 · 변경 시 자동 갱신");
+            Text.Anchor = TextAnchor.MiddleRight;
             Widgets.Label(
                 new Rect(rect.x + 260f, rect.y + 66f, rect.width - 268f, 20f),
                 filteredEntries.Count.ToString("N0") + "개");
@@ -475,10 +480,13 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             {
                 Widgets.EndScrollView();
             }
+
+            ProcessNextPawnTileImage();
         }
 
         private void DrawPawnTile(Rect tileRect, PawnEntry entry)
         {
+            visibleTileImageKeys.Add(entry.Key);
             bool selected = entry.Key == selectedEntryKey;
             Widgets.DrawBoxSolid(
                 tileRect,
@@ -502,9 +510,17 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 tileRect.width - 16f);
             Widgets.DrawBoxSolid(portraitRect, new Color(0.08f, 0.08f, 0.08f, 1f));
 
-            // Tiles use static Def icons only. Generating/rendering one real pawn per
-            // visible tile causes large CPU and VRAM spikes in modpacks with many pawns.
-            DrawFallbackIcon(entry, portraitRect.ContractedBy(8f));
+            Texture2D tileImage = tileImageCache.GetMemoryTexture(entry.Key);
+            if (tileImage != null)
+            {
+                GUI.color = Color.white;
+                GUI.DrawTexture(portraitRect.ContractedBy(2f), tileImage, ScaleMode.ScaleToFit, true);
+            }
+            else
+            {
+                DrawFallbackIcon(entry, portraitRect.ContractedBy(8f));
+                QueuePawnTileImage(entry);
+            }
 
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
@@ -546,34 +562,90 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             }
         }
 
-        private static void DrawPawnPortrait(Pawn pawn, Rect rect)
+        private void QueuePawnTileImage(PawnEntry entry)
         {
-            if (pawn == null || Event.current.type != EventType.Repaint)
+            if (entry == null || failedTileImageKeys.Contains(entry.Key))
             {
                 return;
             }
 
-            try
+            if (pendingTileImageKeys.Add(entry.Key))
             {
-                RenderTexture portrait = PortraitsCache.Get(
-                    pawn,
-                    new Vector2(rect.width, rect.height),
-                    Rot4.South,
-                    Vector3.zero,
-                    1f,
-                    true,
-                    false,
-                    true,
-                    true);
-
-                if (portrait != null)
-                {
-                    GUI.DrawTexture(rect, portrait, ScaleMode.ScaleToFit, true);
-                }
+                pendingTileImageEntries.Enqueue(entry);
             }
-            catch (Exception exception)
+        }
+
+        private void ProcessNextPawnTileImage()
+        {
+            if (Event.current.type != EventType.Repaint || pendingTileImageEntries.Count == 0)
             {
-                Log.Warning("[RimWorld Debug Tools] Pawn portrait preview failed: " + exception.Message);
+                return;
+            }
+
+            while (pendingTileImageEntries.Count > 0)
+            {
+                PawnEntry entry = pendingTileImageEntries.Dequeue();
+                pendingTileImageKeys.Remove(entry.Key);
+
+                if (!visibleTileImageKeys.Contains(entry.Key) ||
+                    tileImageCache.GetMemoryTexture(entry.Key) != null ||
+                    failedTileImageKeys.Contains(entry.Key))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    string signature = entry.IsFixedPawn
+                        ? PawnTileImageCache.BuildFixedPawnSignature(
+                            entry.FixedPawnDef,
+                            FixedPawnOptionalApi.GetPawnKind(entry.FixedPawnDef),
+                            FixedPawnOptionalApi.GetRace(entry.FixedPawnDef))
+                        : PawnTileImageCache.BuildPawnAppearanceSignature(entry.WorldPawn);
+
+                    Texture2D cachedTexture;
+                    if (tileImageCache.TryLoad(entry.Key, signature, out cachedTexture))
+                    {
+                        break;
+                    }
+
+                    Pawn pawn = entry.IsFixedPawn
+                        ? GetFixedPreviewPawn(entry)
+                        : entry.WorldPawn;
+
+                    if (pawn == null || pawn.Destroyed)
+                    {
+                        throw new InvalidOperationException("폰 미리보기를 생성할 수 없습니다.");
+                    }
+
+                    List<string> graphicPaths = PawnTileImageCache.CollectPawnGraphicPaths(pawn);
+                    RenderTexture portrait = PortraitsCache.Get(
+                        pawn,
+                        new Vector2(PawnTileImageCache.ThumbnailSize, PawnTileImageCache.ThumbnailSize),
+                        Rot4.South,
+                        Vector3.zero,
+                        1f,
+                        true,
+                        false,
+                        true,
+                        true);
+
+                    if (portrait == null)
+                    {
+                        throw new InvalidOperationException("게임에서 폰 초상화를 반환하지 않았습니다.");
+                    }
+
+                    tileImageCache.Save(entry.Key, signature, graphicPaths, portrait);
+                    break;
+                }
+                catch (Exception exception)
+                {
+                    failedTileImageKeys.Add(entry.Key);
+                    Log.Warning(
+                        "[RimWorld Debug Tools] Could not create pawn tile PNG for " +
+                        entry.DefName + ": " + exception.Message);
+                    break;
+                }
             }
         }
 
@@ -732,17 +804,14 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             Rect previewRect = new Rect(rect.x + 8f, rect.y + 6f, 56f, 56f);
             Widgets.DrawBoxSolid(previewRect, new Color(0.08f, 0.08f, 0.08f, 1f));
 
-            Pawn selectedPreview = null;
-            if (showSelectedPawnPortrait)
+            Texture2D selectedImage = tileImageCache.GetMemoryTexture(selected.Key);
+            if (selectedImage != null)
             {
-                selectedPreview = selected.IsFixedPawn
-                    ? GetFixedPreviewPawn(selected)
-                    : selected.WorldPawn;
-            }
-
-            if (selectedPreview != null)
-            {
-                DrawPawnPortrait(selectedPreview, previewRect.ContractedBy(2f));
+                GUI.DrawTexture(
+                    previewRect.ContractedBy(2f),
+                    selectedImage,
+                    ScaleMode.ScaleToFit,
+                    true);
             }
             else
             {
