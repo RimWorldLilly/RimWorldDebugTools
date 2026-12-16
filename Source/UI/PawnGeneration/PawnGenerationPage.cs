@@ -436,6 +436,8 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 return;
             }
 
+            visibleTileImageKeys.Clear();
+
             int columns = Mathf.Max(
                 1,
                 Mathf.FloorToInt((outRect.width + TileGap) / (TileWidth + TileGap)));
