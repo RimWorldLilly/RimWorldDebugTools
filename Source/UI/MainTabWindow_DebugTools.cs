@@ -59,6 +59,7 @@ namespace Lilly.RimWorldDebugTools.UI
         public override void PostClose()
         {
             SetPawnPageActive(false);
+            pawnGenerationPage.OnWindowClosed();
             base.PostClose();
         }
 
@@ -96,7 +97,7 @@ namespace Lilly.RimWorldDebugTools.UI
             }
             else
             {
-                pawnGenerationPage.OnPageClosed();
+                pawnGenerationPage.OnPageHidden();
             }
         }
 
