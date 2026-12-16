@@ -308,14 +308,18 @@ AI_CONTEXT.md
 - 수천 개가 넘는 Pawn 목록에서 여전히 초기 목록 구축이 느리면 다음 단계로 가시 범위 기반 또는 페이지 단위 목록 구축을 추가한다.
 
 
-## 15. 폰 타일 영구 PNG 썸네일 캐시 (v0.2.140)
+## 15. 폰 타일 영구 PNG 썸네일 및 세션 메모리 캐시 (v0.2.154)
 
-- 구현 파일은 `Source/UI/PawnGeneration/PawnTileImageCache.cs`이며, 폰 브라우저에서만 사용한다. 캐시 루트는 `GenFilePaths.ConfigFolderPath/RimWorldDebugTools/PawnTileCache`다.
-- 각 폰 Entry 키를 SHA-256으로 해시한 파일명에 `.png`와 `.meta`를 저장한다. 메모리 캐시와 디스크 캐시를 분리한다. 메모리 캐시는 LRU 최대 64개이며 디스크 PNG는 재실행 후에도 유지한다.
+- 구현 파일은 `Source/UI/PawnGeneration/PawnTileImageCache.cs`이며, 폰 브라우저에서만 사용한다. 디스크 캐시 루트는 `GenFilePaths.ConfigFolderPath/RimWorldDebugTools/PawnTileCache`다.
+- 각 폰 Entry 키를 SHA-256으로 해시한 파일명에 `.png`와 `.meta`를 저장한다. 디스크 PNG는 게임 재실행 후에도 유지한다.
+- **메모리 캐시는 고정 개수/LRU 제한이 없다.** 폰 페이지가 열린 세션에서는 이미 읽거나 생성한 Texture2D를 모두 보유한다. 66개 타일을 넘나들어도 이전 타일 PNG가 메모리에서 퇴출되어 다시 로드되지 않는다.
+- 폰 생성 페이지 진입 시 현재 카탈로그의 `allEntries` 전체를 프리로드 큐에 넣는다. 디스크 PNG/메모리 캐시 적중은 GUI Repaint당 최대 8개씩 검사/로드하며, 유효 PNG가 없거나 서명이 바뀐 항목의 새 Pawn 렌더링/PNG 생성은 최소 0.08초 간격으로 한 항목씩 처리한다. 따라서 캐시 적중 이미지는 빠르게 채우면서 초기 캐시 미스가 한 프레임에 몰리는 것을 방지한다.
 - 메타데이터는 버전, 합성 서명, 렌더 트리에서 수집한 Graphic.path/maskPath 목록을 보유한다. 합성 서명은 현재 Pawn/Def 외형 서명과 그래픽 경로별 활성 모드 텍스처 출처의 파일 크기 및 UTC 수정 시각을 해시한 값이다.
 - 월드 Pawn 서명에는 고유 ThingID, pawn/race/kind Def, body/head/hair/beard/tattoo Def, 헤어/피부/개체 색상, apparel/stuff/색상, genes, hediffs, rot draw mode를 포함한다. Def 반사 서명은 tex/graphic/path/color/body/head 등 시각 관련 필드와 GraphicData 같은 중첩 렌더 설정을 포함한다.
 - Fixed Pawn 서명에는 FixedPawnDef와 연결된 PawnKindDef/race Def를 포함한다. 디스크 캐시가 유효하면 미리보기 Pawn을 생성하지 않는다. 캐시 미스일 때만 원본 Fixed Pawn Generate 유틸리티를 통해 미리보기 Pawn을 요청하며 임시 Pawn 캐시는 최대 1개다.
-- 그리드 가시 범위의 항목만 큐에 등록한다. GUI Repaint당 최대 한 항목, 작업 사이 최소 0.08초 간격으로 디스크 PNG 로드 또는 실제 Pawn 렌더링/PNG 저장을 진행한다. 이로써 최초 화면 진입 시 전체 카탈로그를 한 프레임에 렌더링하지 않는다.
-- 캐시 로드/생성이 끝나기 전에는 기존 Def 아이콘을 표시한다. 완료되면 타일 및 하단 선택 미리보기가 동일한 PNG Texture2D를 공유한다. 과거의 선택 초상화 체크박스는 제거했다.
-- 캐시 검증은 Def 외형 서명과 기록된 그래픽 경로의 활성 텍스처 출처를 확인한다. 파일 크기 또는 수정 시각이 달라지면 재생성한다. 현재 loose texture 파일의 변경 감지를 기본으로 하며 AssetBundle에만 존재하는 텍스처는 로드 상태/경로 기준으로 추적된다.
-- 사용자 환경 Build.bat 컴파일, 게임 내 FPS/VRAM, 첫 캐시 생성과 재실행 캐시 적중, Def/PNG 수정 후 개별 재생성 검증은 아직 필요하다.
+- 타일과 하단 선택 미리보기는 같은 메모리 Texture2D를 공유한다. 프리로드가 아직 도달하지 않은 항목은 이전과 같이 Def 아이콘을 표시한다. 검색/필터/스크롤은 이미 큐에 등록된 전체 카탈로그 캐시를 사용한다.
+- 폰 탭에서 객체 생성/텍스처 추출 탭으로 전환하면 프리로드 큐를 일시 중지하지만 디버그 창이 열린 동안 메모리는 유지한다. 다시 폰 탭으로 돌아오면 전체 항목의 캐시 서명을 다시 검증한다.
+- 디버그 창 전체가 닫히면 60초 유예시간을 시작한다. 60초 내 재개방 시 해제 타이머를 취소한다. 만료 시 `PawnTileImageCacheCleanupComponent.GameComponentUpdate`가 모든 썸네일 Texture2D를 파괴하고 메모리 캐시를 비운다. 이 GameComponent는 RimWorld 1.7 `Game.FillComponents`의 자동 하위 클래스 탐색으로 등록된다.
+- 메모리 캐시 유효성도 `TryLoad`에서 재검증한다. 외형 서명 또는 기록된 원본 텍스처 파일의 크기/수정 시각이 달라지면 기존 메모리 Texture2D를 파괴하고 디스크 PNG/새 렌더를 확인한다.
+- AssetBundle 전용 텍스처는 loose PNG 파일 타임스탬프를 직접 확인할 수 없으며 로드된 에셋 경로 상태를 메타데이터에 반영한다.
+- 사용자 환경 Build.bat 컴파일, 게임 내 FPS/VRAM, 전체 카탈로그 프리로드, 스크롤 왕복 캐시 적중, 디버그 창 종료 후 60초 해제, 60초 이내 재개방 검증은 아직 필요하다.
