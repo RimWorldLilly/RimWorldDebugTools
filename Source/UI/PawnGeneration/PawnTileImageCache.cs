@@ -20,7 +20,6 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
     internal sealed class PawnTileImageCache
     {
         internal const int ThumbnailSize = 96;
-        private const int MaximumMemoryEntries = 64;
         private static readonly string[] Extensions = { ".png", ".jpg", ".jpeg", ".tga" };
         private static readonly string[] Suffixes = { string.Empty, "_north", "_east", "_south", "_west" };
 
@@ -28,7 +27,6 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             GenFilePaths.ConfigFolderPath, "RimWorldDebugTools", "PawnTileCache");
         private readonly Dictionary<string, MemoryEntry> memory =
             new Dictionary<string, MemoryEntry>(StringComparer.Ordinal);
-        private readonly LinkedList<string> lru = new LinkedList<string>();
 
         internal void ClearMemory()
         {
@@ -39,7 +37,6 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             }
 
             memory.Clear();
-            lru.Clear();
         }
 
         internal Texture2D GetMemoryTexture(string key)
@@ -55,9 +52,23 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
 
         internal bool TryLoad(string key, string appearanceSignature, out Texture2D texture)
         {
-            texture = GetMemoryTexture(key);
-            if (texture != null)
-                return true;
+            texture = null;
+            MemoryEntry memoryEntry;
+            if (memory.TryGetValue(key, out memoryEntry))
+            {
+                string currentMemorySignature =
+                    CompositeSignature(appearanceSignature, memoryEntry.GraphicPaths);
+                if (string.Equals(
+                    currentMemorySignature,
+                    memoryEntry.Signature,
+                    StringComparison.Ordinal))
+                {
+                    texture = memoryEntry.Texture;
+                    return texture != null;
+                }
+
+                RemoveMemory(key);
+            }
 
             string pngPath = CachePath(key, ".png");
             string metaPath = CachePath(key, ".meta");
@@ -93,7 +104,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 return false;
             }
 
-            AddMemory(key, loaded);
+            AddMemory(key, loaded, lines[1], paths);
             texture = loaded;
             return true;
         }
@@ -122,6 +133,13 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             foreach (string path in paths)
                 meta.AppendLine(Convert.ToBase64String(Encoding.UTF8.GetBytes(path)));
 
+            string compositeSignature = CompositeSignature(appearanceSignature, paths);
+            meta.Clear();
+            meta.AppendLine("PWT1");
+            meta.AppendLine(compositeSignature);
+            foreach (string path in paths)
+                meta.AppendLine(Convert.ToBase64String(Encoding.UTF8.GetBytes(path)));
+
             File.WriteAllBytes(CachePath(key, ".png"), png);
             File.WriteAllText(CachePath(key, ".meta"), meta.ToString(), new UTF8Encoding(false));
 
@@ -131,7 +149,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 UnityEngine.Object.Destroy(loaded);
                 throw new InvalidOperationException("저장한 폰 썸네일 PNG를 읽지 못했습니다.");
             }
-            AddMemory(key, loaded);
+            AddMemory(key, loaded, compositeSignature, paths);
         }
 
         internal static string BuildPawnAppearanceSignature(Pawn pawn)
@@ -523,41 +541,99 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             }
         }
 
-        private void AddMemory(string key, Texture2D texture)
+        private void AddMemory(
+            string key,
+            Texture2D texture,
+            string signature,
+            IList<string> graphicPaths)
+        {
+            RemoveMemory(key);
+            memory[key] = new MemoryEntry(
+                texture,
+                signature,
+                graphicPaths == null ? new List<string>() : new List<string>(graphicPaths));
+        }
+
+        private void RemoveMemory(string key)
         {
             MemoryEntry previous;
-            if (memory.TryGetValue(key, out previous))
-            {
-                lru.Remove(previous.Node);
-                if (previous.Texture != null && previous.Texture != texture)
-                    UnityEngine.Object.Destroy(previous.Texture);
-                memory.Remove(key);
-            }
+            if (!memory.TryGetValue(key, out previous))
+                return;
 
-            LinkedListNode<string> node = lru.AddFirst(key);
-            memory[key] = new MemoryEntry(texture, node);
-
-            while (memory.Count > MaximumMemoryEntries)
-            {
-                LinkedListNode<string> last = lru.Last;
-                if (last == null) break;
-                MemoryEntry removed = memory[last.Value];
-                memory.Remove(last.Value);
-                lru.RemoveLast();
-                if (removed.Texture != null) UnityEngine.Object.Destroy(removed.Texture);
-            }
+            memory.Remove(key);
+            if (previous.Texture != null)
+                UnityEngine.Object.Destroy(previous.Texture);
         }
 
         private sealed class MemoryEntry
         {
-            internal MemoryEntry(Texture2D texture, LinkedListNode<string> node)
+            internal MemoryEntry(Texture2D texture, string signature, IList<string> graphicPaths)
             {
                 Texture = texture;
-                Node = node;
+                Signature = signature;
+                GraphicPaths = graphicPaths;
             }
 
             internal Texture2D Texture { get; private set; }
-            internal LinkedListNode<string> Node { get; private set; }
+            internal string Signature { get; private set; }
+            internal IList<string> GraphicPaths { get; private set; }
+        }
+    }
+
+    /// <summary>
+    /// Holds pawn tile PNG textures while the pawn browser is in use, then releases
+    /// all Unity textures after an idle grace period.
+    /// </summary>
+    internal static class PawnTileImageCacheSession
+    {
+        private const float ReleaseDelaySeconds = 60f;
+        private static readonly PawnTileImageCache SharedCache = new PawnTileImageCache();
+        private static bool pageOpen;
+        private static float releaseAt = -1f;
+
+        internal static PawnTileImageCache Cache
+        {
+            get { return SharedCache; }
+        }
+
+        internal static void Open()
+        {
+            pageOpen = true;
+            releaseAt = -1f;
+        }
+
+        internal static void Close()
+        {
+            if (!pageOpen)
+                return;
+
+            pageOpen = false;
+            releaseAt = Time.realtimeSinceStartup + ReleaseDelaySeconds;
+        }
+
+        internal static void Update()
+        {
+            if (pageOpen || releaseAt < 0f || Time.realtimeSinceStartup < releaseAt)
+                return;
+
+            SharedCache.ClearMemory();
+            releaseAt = -1f;
+        }
+    }
+
+    /// <summary>
+    /// Runs the cache idle-release timer even while the debug window is closed.
+    /// Game automatically discovers GameComponent subclasses in RimWorld 1.7.
+    /// </summary>
+    public sealed class PawnTileImageCacheCleanupComponent : GameComponent
+    {
+        public PawnTileImageCacheCleanupComponent(Game game)
+        {
+        }
+
+        public override void GameComponentUpdate()
+        {
+            PawnTileImageCacheSession.Update();
         }
     }
 }
