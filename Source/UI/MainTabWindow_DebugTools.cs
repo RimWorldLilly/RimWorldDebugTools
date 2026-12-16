@@ -19,6 +19,7 @@ namespace Lilly.RimWorldDebugTools.UI
         private readonly PawnGenerationPage pawnGenerationPage;
         private readonly TextureExtractionPage textureExtractionPage;
         private int selectedPage;
+        private bool pawnPageActive;
 
         protected override float Margin => 0f;
 
@@ -44,6 +45,59 @@ namespace Lilly.RimWorldDebugTools.UI
             absorbInputAroundWindow = true;
             preventCameraMotion = true;
             closeOnCancel = true;
+        }
+
+        public override void PreOpen()
+        {
+            base.PreOpen();
+            if (selectedPage == 1)
+            {
+                SetPawnPageActive(true);
+            }
+        }
+
+        public override void PostClose()
+        {
+            SetPawnPageActive(false);
+            base.PostClose();
+        }
+
+        private void SelectPage(int pageIndex)
+        {
+            if (selectedPage == pageIndex)
+            {
+                return;
+            }
+
+            if (selectedPage == 1)
+            {
+                SetPawnPageActive(false);
+            }
+
+            selectedPage = pageIndex;
+
+            if (selectedPage == 1)
+            {
+                SetPawnPageActive(true);
+            }
+        }
+
+        private void SetPawnPageActive(bool active)
+        {
+            if (pawnPageActive == active)
+            {
+                return;
+            }
+
+            pawnPageActive = active;
+            if (active)
+            {
+                pawnGenerationPage.OnPageOpened();
+            }
+            else
+            {
+                pawnGenerationPage.OnPageClosed();
+            }
         }
 
         private void BeginPlacement(ThingDef definition, ThingDef stuff, int count, QualityCategory? quality)
@@ -141,7 +195,7 @@ namespace Lilly.RimWorldDebugTools.UI
 
             if (Widgets.ButtonInvisible(rect, true))
             {
-                selectedPage = pageIndex;
+                SelectPage(pageIndex);
             }
         }
     }
