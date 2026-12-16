@@ -297,3 +297,12 @@ AI_CONTEXT.md
 - 고정 폰 실제 생성은 원본 GenerateFixedPawnWithDef(def, true)를 호출하고 GenPlace.TryPlaceThing(..., ThingPlaceMode.Near)로 마우스 셀 근처에 배치한다.
 - Fixed Pawn Generate가 없으면 고정 폰 Def를 표시하지 않고 안내 문구만 제공한다. 월드 폰 브라우징/생성은 계속 작동한다.
 - 검증 미완료: 사용자 RimWorld 1.7 설치 환경에서 빌드 및 게임 테스트가 필요하다. 모드 미설치/설치 상태, 초상화 렌더링, 미리보기 Pawn 정리, 고유 폰 재사용/배치를 확인한다.
+
+
+## 14. 폰 생성 UI 성능 안전 기준 (2026-12-16)
+
+- 폰 목록 타일에서는 PawnGenerator 및 PortraitsCache.Get을 호출하지 않는다. 기본 상태는 Def 기반 정적 종족/종류 아이콘만 사용한다.
+- 실물 Pawn 초상화는 사용자가 명시적으로 선택 폰 초상화 옵션을 켠 경우 한 개의 선택된 폰에 한해 렌더링한다.
+- Fixed Pawn Generate의 실제 preview pawn 생성은 선택된 Def에 대해서만 수행하고 캐시 상한은 1개다. 새 선택이나 기능 비활성화 시 임시 미리보기 Pawn을 정리한다.
+- 매 GUI Repaint에서 전체 Pawn 카탈로그를 선형 검색하지 않는다. 선택 항목은 참조로 유지하고, 모드 그룹별 합계는 이미 만들어진 카운트에서 계산한다.
+- 수천 개가 넘는 Pawn 목록에서 여전히 초기 목록 구축이 느리면 다음 단계로 가시 범위 기반 또는 페이지 단위 목록 구축을 추가한다.

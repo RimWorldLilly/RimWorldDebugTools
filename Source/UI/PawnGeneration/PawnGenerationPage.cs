@@ -19,7 +19,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private const float TileWidth = 116f;
         private const float TileHeight = 132f;
         private const float TileGap = 6f;
-        private const int MaxCachedFixedPreviews = 24;
+        private const int MaxCachedFixedPreviews = 1;
 
         private readonly List<PawnEntry> allEntries = new List<PawnEntry>();
         private readonly List<PawnEntry> filteredEntries = new List<PawnEntry>();
@@ -34,6 +34,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private string pawnSearch = string.Empty;
         private string selectedModKey;
         private string selectedEntryKey;
+        private PawnEntry selectedEntry;
         private Pawn selectedWorldPawn;
         private PawnKindDef selectedPawnKind;
         private Def selectedFixedPawnDef;
@@ -41,6 +42,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private ListFilter listFilter = ListFilter.All;
         private bool catalogLoaded;
         private bool filtersDirty = true;
+        private bool showSelectedPawnPortrait;
 
         public void Draw(Rect inRect)
         {
@@ -130,7 +132,8 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             catalogLoaded = true;
             filtersDirty = true;
 
-            if (!allEntries.Any(entry => entry.Key == selectedEntryKey))
+            selectedEntry = allEntries.FirstOrDefault(entry => entry.Key == selectedEntryKey);
+            if (selectedEntry == null)
             {
                 ClearSelection();
             }
@@ -261,10 +264,9 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
 
         private int CountForCurrentFilter()
         {
-            return allEntries.Count(entry =>
-                listFilter == ListFilter.All ||
-                (listFilter == ListFilter.WorldPawns && !entry.IsFixedPawn) ||
-                (listFilter == ListFilter.FixedPawns && entry.IsFixedPawn));
+            // The grouped counts were already calculated when filters changed.
+            // Never scan every world pawn again during each GUI repaint.
+            return modGroups.Sum(group => group.Count);
         }
 
         private void DrawModRow(Rect rect, string key, string name, int count, bool selected)
@@ -353,6 +355,17 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 "고정 폰",
                 ListFilter.FixedPawns);
 
+            bool showPortraitsBefore = showSelectedPawnPortrait;
+            Widgets.CheckboxLabeled(
+                new Rect(rect.x + 8f, rect.y + 66f, 250f, 20f),
+                "선택 폰 실물 초상화",
+                ref showSelectedPawnPortrait);
+
+            if (showPortraitsBefore && !showSelectedPawnPortrait)
+            {
+                ClearFixedPreviewCache();
+            }
+
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
             Color oldColor = GUI.color;
@@ -360,7 +373,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             Text.Anchor = TextAnchor.MiddleRight;
             GUI.color = Color.gray;
             Widgets.Label(
-                new Rect(rect.x + 8f, rect.y + 68f, rect.width - 16f, 18f),
+                new Rect(rect.x + 260f, rect.y + 66f, rect.width - 268f, 20f),
                 filteredEntries.Count.ToString("N0") + "개");
             Text.Font = oldFont;
             Text.Anchor = oldAnchor;
@@ -368,9 +381,9 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
 
             Rect gridRect = new Rect(
                 rect.x + 6f,
-                rect.y + 88f,
+                rect.y + 90f,
                 rect.width - 12f,
-                rect.height - 94f);
+                rect.height - 96f);
 
             DrawPawnGrid(gridRect);
         }
@@ -489,18 +502,9 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 tileRect.width - 16f);
             Widgets.DrawBoxSolid(portraitRect, new Color(0.08f, 0.08f, 0.08f, 1f));
 
-            Pawn previewPawn = entry.IsFixedPawn
-                ? GetFixedPreviewPawn(entry)
-                : entry.WorldPawn;
-
-            if (previewPawn != null)
-            {
-                DrawPawnPortrait(previewPawn, portraitRect.ContractedBy(2f));
-            }
-            else
-            {
-                DrawFallbackIcon(entry, portraitRect.ContractedBy(8f));
-            }
+            // Tiles use static Def icons only. Generating/rendering one real pawn per
+            // visible tile causes large CPU and VRAM spikes in modpacks with many pawns.
+            DrawFallbackIcon(entry, portraitRect.ContractedBy(8f));
 
             GameFont oldFont = Text.Font;
             TextAnchor oldAnchor = Text.Anchor;
@@ -669,6 +673,12 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
 
         private void SelectEntry(PawnEntry entry)
         {
+            if (selectedEntryKey != entry.Key)
+            {
+                ClearFixedPreviewCache();
+            }
+
+            selectedEntry = entry;
             selectedEntryKey = entry.Key;
 
             if (entry.IsFixedPawn)
@@ -694,6 +704,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
 
         private void ClearSelection()
         {
+            selectedEntry = null;
             selectedEntryKey = null;
             selectedWorldPawn = null;
             selectedPawnKind = null;
@@ -706,7 +717,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             Widgets.DrawBoxSolid(rect, new Color(0.12f, 0.12f, 0.12f, 0.98f));
             Widgets.DrawLineHorizontal(rect.x, rect.y, rect.width);
 
-            PawnEntry selected = allEntries.FirstOrDefault(entry => entry.Key == selectedEntryKey);
+            PawnEntry selected = selectedEntry;
             if (selected == null)
             {
                 GUI.color = Color.gray;
@@ -718,7 +729,27 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 return;
             }
 
-            Rect detailsRect = new Rect(rect.x + 10f, rect.y + 6f, rect.width * 0.36f, rect.height - 12f);
+            Rect previewRect = new Rect(rect.x + 8f, rect.y + 6f, 56f, 56f);
+            Widgets.DrawBoxSolid(previewRect, new Color(0.08f, 0.08f, 0.08f, 1f));
+
+            Pawn selectedPreview = null;
+            if (showSelectedPawnPortrait)
+            {
+                selectedPreview = selected.IsFixedPawn
+                    ? GetFixedPreviewPawn(selected)
+                    : selected.WorldPawn;
+            }
+
+            if (selectedPreview != null)
+            {
+                DrawPawnPortrait(selectedPreview, previewRect.ContractedBy(2f));
+            }
+            else
+            {
+                DrawFallbackIcon(selected, previewRect.ContractedBy(7f));
+            }
+
+            Rect detailsRect = new Rect(rect.x + 72f, rect.y + 6f, rect.width * 0.34f, rect.height - 12f);
             Text.Font = GameFont.Small;
             Widgets.Label(
                 new Rect(detailsRect.x, detailsRect.y, detailsRect.width, 22f),

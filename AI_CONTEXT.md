@@ -271,7 +271,18 @@ AI_CONTEXT.md
 - 폰 생성 탭을 추가했다. 기존 객체 생성 및 텍스처 추출 탭을 유지하면서 세 페이지를 연결했다.
 - 좌측 모드 목록은 월드 폰의 PawnKindDef/종족 ThingDef 소속 모드와 고정 폰 Def 소속 모드를 그룹화한다. 우측에는 폰 검색, 전체/월드/고정 필터, 정사각형 초상화 타일이 있다.
 - 월드 폰은 Find.WorldPawns.AllPawnsAlive에서 읽는다. 선택 후 같은 race의 PawnKindDef를 선택할 수 있으며 PawnGenerator.RedressPawn과 GenSpawn.Spawn으로 기존 Pawn을 현재 맵에 배치한다.
-- 초상화는 PortraitsCache.Get으로 렌더링하고 그리드의 현재 보이는 행만 처리한다.
+- 기본 폰 타일은 Def 아이콘만 표시한다. 사용자가 '선택 폰 실물 초상화'를 켠 경우 선택된 폰 하나만 PortraitsCache.Get으로 렌더링한다. 고정 폰 임시 미리보기 캐시는 1개로 제한한다. 그리드는 현재 보이는 행만 처리한다.
 - Fixed Pawn Generate는 About.xml의 loadAfter만 사용한다. 필수 modDependencies와 csproj DLL 참조는 없다. 런타임 리플렉션으로 FPG Def와 생성 유틸리티를 조회한다.
 - 고정 폰 미리보기는 GenerateFixedPawnWithDef(def, false)를 사용하고 최대 24개를 캐시한다. Unique 폰의 기존 등록 개체가 있으면 재사용하며, CurPawnDef의 이전 값을 복구한다.
 - 빌드와 인게임 테스트는 수행하지 않았다. 기존 추적 DLL은 새 소스의 Build.bat 재실행 전까지 업데이트되지 않는다.
+
+
+## 최근 변경 (2026-12-16) — 폰 생성 페이지 긴급 성능 완화
+
+- 사용자가 폰 생성 페이지 진입 직후 게임을 플레이할 수 없을 정도의 랙을 보고했다.
+- 모든 타일에서 PortraitsCache.Get 및 고정 폰 미리보기 Pawn 생성을 제거했다. 목록 타일은 PawnKindDef/종족 ThingDef 아이콘만 표시한다.
+- 폰 생성 브라우저의 "선택 폰 실물 초상화" 옵션은 기본 꺼짐이다. 사용자가 켠 경우 선택 폰 하나만 초상화 렌더링/고정 폰 미리보기 생성을 요청한다.
+- 고정 폰 임시 미리보기 캐시는 최대 1개로 낮췄다. 새 항목 선택 시 이전 임시 미리보기는 바로 정리한다.
+- DrawSelectionFooter에서 매 Repaint마다 전체 폰 목록을 FirstOrDefault로 선형 탐색하던 부분을 selectedEntry 필드로 바꿨다. 모드 패널의 전체 항목 수도 매 Repaint 전체 순회 대신 사전 생성된 ModGroup.Count 합계를 사용한다.
+- 나머지 객체 생성, 폰 검색/필터, 월드 폰 배치, 선택적 FPG 연결, 텍스처 추출 탭은 유지한다.
+- 컴파일/인게임 검증은 아직 수행하지 않았다. 긴급 적용 후 사용자 환경에서 Build.bat 실행 및 프레임/VRAM 확인이 필요하다.
