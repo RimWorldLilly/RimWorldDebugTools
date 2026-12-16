@@ -315,7 +315,7 @@ AI_CONTEXT.md
 - 메타데이터는 버전, 합성 서명, 렌더 트리에서 수집한 Graphic.path/maskPath 목록을 보유한다. 합성 서명은 현재 Pawn/Def 외형 서명과 그래픽 경로별 활성 모드 텍스처 출처의 파일 크기 및 UTC 수정 시각을 해시한 값이다.
 - 월드 Pawn 서명에는 고유 ThingID, pawn/race/kind Def, body/head/hair/beard/tattoo Def, 헤어/피부/개체 색상, apparel/stuff/색상, genes, hediffs, rot draw mode를 포함한다. Def 반사 서명은 tex/graphic/path/color/body/head 등 시각 관련 필드와 GraphicData 같은 중첩 렌더 설정을 포함한다.
 - Fixed Pawn 서명에는 FixedPawnDef와 연결된 PawnKindDef/race Def를 포함한다. 디스크 캐시가 유효하면 미리보기 Pawn을 생성하지 않는다. 캐시 미스일 때만 원본 Fixed Pawn Generate 유틸리티를 통해 미리보기 Pawn을 요청하며 임시 Pawn 캐시는 최대 1개다.
-- 그리드 가시 범위의 항목만 큐에 등록한다. GUI Repaint당 최대 한 항목만 디스크 PNG 로드 또는 실제 Pawn 렌더링/PNG 저장을 진행한다. 이로써 최초 화면 진입 시 전체 카탈로그를 한 프레임에 렌더링하지 않는다.
+- 그리드 가시 범위의 항목만 큐에 등록한다. GUI Repaint당 최대 한 항목, 작업 사이 최소 0.08초 간격으로 디스크 PNG 로드 또는 실제 Pawn 렌더링/PNG 저장을 진행한다. 이로써 최초 화면 진입 시 전체 카탈로그를 한 프레임에 렌더링하지 않는다.
 - 캐시 로드/생성이 끝나기 전에는 기존 Def 아이콘을 표시한다. 완료되면 타일 및 하단 선택 미리보기가 동일한 PNG Texture2D를 공유한다. 과거의 선택 초상화 체크박스는 제거했다.
 - 캐시 검증은 Def 외형 서명과 기록된 그래픽 경로의 활성 텍스처 출처를 확인한다. 파일 크기 또는 수정 시각이 달라지면 재생성한다. 현재 loose texture 파일의 변경 감지를 기본으로 하며 AssetBundle에만 존재하는 텍스처는 로드 상태/경로 기준으로 추적된다.
 - 사용자 환경 Build.bat 컴파일, 게임 내 FPS/VRAM, 첫 캐시 생성과 재실행 캐시 적중, Def/PNG 수정 후 개별 재생성 검증은 아직 필요하다.
