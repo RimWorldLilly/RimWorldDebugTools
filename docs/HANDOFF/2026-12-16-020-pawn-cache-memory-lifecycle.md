@@ -12,7 +12,7 @@
 
 ## 구현 요약
 
-- 버전: 0.2.154 (RimWorld 1.7 전용).
+- 버전: 0.2.159 (RimWorld 1.7 전용).
 - 기존 PawnTileImageCache의 최대 64개 LRU 제한과 LRU 목록을 제거했다. 메모리 Dictionary는 현재 세션에 로드된 모든 썸네일 Texture2D를 유지한다.
 - 폰 페이지를 열면 현재 allEntries 전체를 pendingTileImageEntries에 큐잉한다. 기존 디스크 PNG가 존재하는지/서명이 유효한지 확인하고, 유효한 항목은 재사용한다.
 - 캐시 적중/디스크 PNG 로드는 Repaint당 최대 8개씩 처리한다. 캐시 미스 또는 무효 항목은 실제 Pawn 초상화 렌더링과 PNG 인코딩이 필요하므로 최소 0.08초 간격으로 한 항목씩 처리한다.
