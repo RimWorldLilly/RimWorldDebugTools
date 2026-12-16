@@ -35,6 +35,8 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> failedTileImageKeys =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> validatedTileImageKeys =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         private Vector2 modScrollPosition;
         private Vector2 pawnScrollPosition;
@@ -59,6 +61,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 return;
 
             pageVisible = true;
+            validatedTileImageKeys.Clear();
             PawnTileImageCacheSession.Open();
             EnsureCatalog();
             EnsureFilteredEntries();
@@ -75,6 +78,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             pageVisible = false;
             pendingTileImageEntries.Clear();
             pendingTileImageKeys.Clear();
+            validatedTileImageKeys.Clear();
             PawnTileImageCacheSession.Close();
         }
 
@@ -539,7 +543,9 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 tileRect.width - 16f);
             Widgets.DrawBoxSolid(portraitRect, new Color(0.08f, 0.08f, 0.08f, 1f));
 
-            Texture2D tileImage = tileImageCache.GetMemoryTexture(entry.Key);
+            Texture2D tileImage = validatedTileImageKeys.Contains(entry.Key)
+                ? tileImageCache.GetMemoryTexture(entry.Key)
+                : null;
             if (tileImage != null)
             {
                 GUI.color = Color.white;
@@ -595,6 +601,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             pendingTileImageEntries.Clear();
             pendingTileImageKeys.Clear();
             failedTileImageKeys.Clear();
+            validatedTileImageKeys.Clear();
 
             foreach (PawnEntry entry in allEntries)
             {
@@ -635,6 +642,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                     Texture2D cachedTexture;
                     if (tileImageCache.TryLoad(entry.Key, signature, out cachedTexture))
                     {
+                        validatedTileImageKeys.Add(entry.Key);
                         cacheLoadsThisDraw++;
                         continue;
                     }
@@ -681,6 +689,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                         throw new InvalidOperationException("게임에서 폰 초상화를 반환하지 않았습니다.");
 
                     tileImageCache.Save(entry.Key, signature, graphicPaths, portrait);
+                    validatedTileImageKeys.Add(entry.Key);
                 }
                 catch (Exception exception)
                 {
@@ -856,7 +865,9 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             Rect previewRect = new Rect(rect.x + 8f, rect.y + 6f, 56f, 56f);
             Widgets.DrawBoxSolid(previewRect, new Color(0.08f, 0.08f, 0.08f, 1f));
 
-            Texture2D selectedImage = tileImageCache.GetMemoryTexture(selected.Key);
+            Texture2D selectedImage = validatedTileImageKeys.Contains(selected.Key)
+                ? tileImageCache.GetMemoryTexture(selected.Key)
+                : null;
             if (selectedImage != null)
             {
                 GUI.DrawTexture(
