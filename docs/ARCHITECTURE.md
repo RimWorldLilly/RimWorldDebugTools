@@ -308,7 +308,7 @@ AI_CONTEXT.md
 - 수천 개가 넘는 Pawn 목록에서 여전히 초기 목록 구축이 느리면 다음 단계로 가시 범위 기반 또는 페이지 단위 목록 구축을 추가한다.
 
 
-## 15. 폰 타일 영구 PNG 썸네일 및 세션 메모리 캐시 (v0.2.154)
+## 15. 폰 타일 영구 PNG 썸네일 및 세션 메모리 캐시 (v0.2.159)
 
 - 구현 파일은 `Source/UI/PawnGeneration/PawnTileImageCache.cs`이며, 폰 브라우저에서만 사용한다. 디스크 캐시 루트는 `GenFilePaths.ConfigFolderPath/RimWorldDebugTools/PawnTileCache`다.
 - 각 폰 Entry 키를 SHA-256으로 해시한 파일명에 `.png`와 `.meta`를 저장한다. 디스크 PNG는 게임 재실행 후에도 유지한다.
