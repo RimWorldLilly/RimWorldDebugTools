@@ -7,7 +7,7 @@
     <li>1.7</li>
   </supportedVersions>
   <description>A map-only debug interface for object placement, pawn browsing and generation, and in-game texture browsing and PNG export.</description>
-  <modVersion>0.2.140</modVersion>
+  <modVersion>0.2.159</modVersion>
   <loadAfter>
     <li>LotusLand.FixedPawnGenerate</li>
   </loadAfter>
