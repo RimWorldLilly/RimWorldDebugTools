@@ -94,6 +94,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private void RefreshCatalog()
         {
             ClearFixedPreviewCache();
+            tileImageCache.ClearMemory();
             pendingTileImageEntries.Clear();
             pendingTileImageKeys.Clear();
             visibleTileImageKeys.Clear();
