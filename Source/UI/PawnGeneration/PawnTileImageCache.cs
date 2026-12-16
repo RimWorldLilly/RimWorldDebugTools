@@ -30,6 +30,18 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             new Dictionary<string, MemoryEntry>(StringComparer.Ordinal);
         private readonly LinkedList<string> lru = new LinkedList<string>();
 
+        internal void ClearMemory()
+        {
+            foreach (MemoryEntry entry in memory.Values)
+            {
+                if (entry.Texture != null)
+                    UnityEngine.Object.Destroy(entry.Texture);
+            }
+
+            memory.Clear();
+            lru.Clear();
+        }
+
         internal Texture2D GetMemoryTexture(string key)
         {
             MemoryEntry item;
