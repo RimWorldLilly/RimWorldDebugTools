@@ -41,7 +41,7 @@
 - **폰 생성 페이지 구현:** 상단 탭에 폰 생성을 추가했다. 좌측에는 출처 모드별 폰 목록과 모드 검색, 우측에는 폰 검색/전체·월드 폰·고정 폰 필터/정사각형 미리보기 그리드를 배치한다. 기존 객체 생성과 텍스처 추출 페이지는 유지한다.
 - 월드 폰은 Find.WorldPawns.AllPawnsAlive에서 읽고, kindDef.modContentPack 또는 종족 Def 소속 모드로 분류한다. 타일을 선택하면 동일 종족의 PawnKindDef를 선택하고 기존 월드 폰을 PawnGenerator.RedressPawn으로 재정비한 뒤 마우스 셀에 배치한다.
 - 폰 타일은 실제 Pawn 초상화를 96px 기준 PNG로 만들어 Config/RimWorldDebugTools/PawnTileCache에 저장한다. 이후 실행에서 디스크 PNG와 메타데이터가 유효하면 Pawn을 다시 렌더링하지 않는다.
-- 화면에 보이는 타일만 처리 큐에 넣으며 Repaint당 최대 한 건만 디스크 PNG를 로드하거나 렌더링/저장한다. 캐시가 준비되기 전에는 기존 Def 아이콘을 표시한다.
+- 화면에 보이는 타일만 처리 큐에 넣으며 Repaint당 최대 한 건, 작업 사이 최소 0.08초 간격으로 디스크 PNG를 로드하거나 렌더링/저장한다. 캐시가 준비되기 전에는 기존 Def 아이콘을 표시한다.
 - 메모리 텍스처는 LRU 최대 64개이며, 원본 PNG 크기/수정 시각 또는 Def/외형 서명이 변경되면 해당 썸네일을 다시 만든다.
 - Fixed Pawn Generate는 선택 연동이다. About.xml에 loadAfter만 선언하며 필수 의존성이나 DLL 컴파일 참조는 추가하지 않았다. 런타임 리플렉션으로 FixedPawnDef를 탐색하고 원본 GenerateFixedPawnWithDef를 호출한다. 모드가 없으면 월드 폰 기능만 표시한다.
 - 고정 폰 PNG 캐시가 없거나 무효할 때만 GenerateFixedPawnWithDef(def, false)를 호출한다. 임시 Pawn 캐시 상한은 1개이며 CurPawnDef의 이전 값을 복원한다. 모드에서 생성한 미리보기 Pawn만 캐시 제거 시 파괴하고 Unique 폰이 이미 등록되어 있으면 기존 폰을 사용한다.
@@ -273,7 +273,7 @@ AI_CONTEXT.md
 - 폰 생성 탭을 추가했다. 기존 객체 생성 및 텍스처 추출 탭을 유지하면서 세 페이지를 연결했다.
 - 좌측 모드 목록은 월드 폰의 PawnKindDef/종족 ThingDef 소속 모드와 고정 폰 Def 소속 모드를 그룹화한다. 우측에는 폰 검색, 전체/월드/고정 필터, 정사각형 초상화 타일이 있다.
 - 월드 폰은 Find.WorldPawns.AllPawnsAlive에서 읽는다. 선택 후 같은 race의 PawnKindDef를 선택할 수 있으며 PawnGenerator.RedressPawn과 GenSpawn.Spawn으로 기존 Pawn을 현재 맵에 배치한다.
-- 0.2.120부터 폰 타일은 실제 초상화를 PNG로 디스크 캐시한다. 캐시 유효성은 Pawn/Def 외형 서명과 렌더 트리 그래픽 경로별 활성 모드 텍스처 파일 크기/수정 시각으로 확인한다. 메모리에는 최근 64개만 유지하고 화면에 보이는 타일을 Repaint당 최대 한 개 처리한다.
+- 0.2.120부터 폰 타일은 실제 초상화를 PNG로 디스크 캐시한다. 캐시 유효성은 Pawn/Def 외형 서명과 렌더 트리 그래픽 경로별 활성 모드 텍스처 파일 크기/수정 시각으로 확인한다. 메모리에는 최근 64개만 유지하고 화면에 보이는 타일을 Repaint당 최대 한 개, 작업 사이 최소 0.08초 간격으로 처리한다.
 - Fixed Pawn Generate는 About.xml의 loadAfter만 사용한다. 필수 modDependencies와 csproj DLL 참조는 없다. 런타임 리플렉션으로 FPG Def와 생성 유틸리티를 조회한다.
 - 고정 폰 미리보기 Pawn은 PNG 캐시 미스 시에만 생성하며 임시 Pawn 캐시 상한은 1개다. Unique 폰의 기존 등록 개체가 있으면 재사용하며, CurPawnDef의 이전 값을 복구한다.
 - 빌드와 인게임 테스트는 수행하지 않았다. 기존 추적 DLL은 새 소스의 Build.bat 재실행 전까지 업데이트되지 않는다.
@@ -282,7 +282,7 @@ AI_CONTEXT.md
 ## 최근 변경 (2026-12-16) — 폰 생성 페이지 긴급 성능 완화
 
 - 사용자가 폰 생성 페이지 진입 직후 게임을 플레이할 수 없을 정도의 랙을 보고했다.
-- 모든 타일에서 동기식 PortraitsCache.Get과 고정 Pawn 생성이 반복되던 경로를 제거했다. 후속 0.2.120에서 실제 초상화를 영구 PNG 캐시로 저장하고, 가시 타일당 Repaint당 최대 한 개씩 순차 생성하도록 개선했다.
+- 모든 타일에서 동기식 PortraitsCache.Get과 고정 Pawn 생성이 반복되던 경로를 제거했다. 후속 0.2.120에서 실제 초상화를 영구 PNG 캐시로 저장하고, 가시 타일당 Repaint당 최대 한 개, 작업 사이 최소 0.08초 간격으로 순차 생성하도록 개선했다.
 - 예전 "선택 폰 실물 초상화" 체크박스는 제거했으며, 타일과 하단 선택 미리보기가 같은 PNG 캐시를 공유한다.
 - 고정 폰 임시 미리보기 캐시는 최대 1개로 낮췄다. 새 항목 선택 시 이전 임시 미리보기는 바로 정리한다.
 - DrawSelectionFooter에서 매 Repaint마다 전체 폰 목록을 FirstOrDefault로 선형 탐색하던 부분을 selectedEntry 필드로 바꿨다. 모드 패널의 전체 항목 수도 매 Repaint 전체 순회 대신 사전 생성된 ModGroup.Count 합계를 사용한다.
@@ -298,5 +298,5 @@ AI_CONTEXT.md
 - 고정 폰 캐시 서명은 FixedPawnDef, PawnKindDef, 종족 Def의 식별자와 시각 관련 필드를 포함한다. 캐시 미스에서만 임시 Pawn을 생성한다.
 - 메타데이터에는 PawnRenderTree의 Graphic.path/maskPath 목록과 활성 모드에서 선택된 텍스처 파일의 길이/UTC 수정 시각을 기록한다. 캐시 읽을 때 현재 Def 서명과 파일 상태를 다시 계산하여 하나라도 바뀌면 새 PNG를 만든다.
 - 기본 미리보기는 게임의 PortraitsCache 결과를 PNG로 인코딩한다. 메모리 LRU는 64개로 제한하고, 디스크 PNG는 재실행 후에도 재사용한다.
-- 가시 타일만 큐에 요청하며 Repaint당 최대 한 항목만 캐시를 읽거나 생성한다. 캐시 미완료/오류 시 Def 아이콘으로 대체한다. 타일과 하단 선택 미리보기는 동일한 Texture2D 캐시를 사용한다.
+- 가시 타일만 큐에 요청하며 Repaint당 최대 한 항목, 작업 사이 최소 0.08초 간격으로 캐시를 읽거나 생성한다. 캐시 미완료/오류 시 Def 아이콘으로 대체한다. 타일과 하단 선택 미리보기는 동일한 Texture2D 캐시를 사용한다.
 - 컴파일 및 인게임 테스트는 아직 수행하지 않았다. 사용자 RimWorld 1.7 환경에서 Build.bat와 최초 캐시 생성/재실행/원본 PNG 변경/Def 변경/스크롤/VRAM을 확인해야 한다.
