@@ -20,6 +20,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private const float TileHeight = 132f;
         private const float TileGap = 6f;
         private const int MaxCachedFixedPreviews = 1;
+        private const float PawnTileImageProcessInterval = 0.08f;
 
         private readonly List<PawnEntry> allEntries = new List<PawnEntry>();
         private readonly List<PawnEntry> filteredEntries = new List<PawnEntry>();
@@ -50,6 +51,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private ListFilter listFilter = ListFilter.All;
         private bool catalogLoaded;
         private bool filtersDirty = true;
+        private float nextTileImageProcessTime;
 
         public void Draw(Rect inRect)
         {
@@ -580,7 +582,9 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
 
         private void ProcessNextPawnTileImage()
         {
-            if (Event.current.type != EventType.Repaint || pendingTileImageEntries.Count == 0)
+            if (Event.current.type != EventType.Repaint ||
+                pendingTileImageEntries.Count == 0 ||
+                Time.realtimeSinceStartup < nextTileImageProcessTime)
             {
                 return;
             }
@@ -648,6 +652,11 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                         "[RimWorld Debug Tools] Could not create pawn tile PNG for " +
                         entry.DefName + ": " + exception.Message);
                     break;
+                }
+                finally
+                {
+                    nextTileImageProcessTime =
+                        Time.realtimeSinceStartup + PawnTileImageProcessInterval;
                 }
             }
         }
