@@ -12,9 +12,11 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
     /// </summary>
     public sealed class TextureExtractionPage
     {
-        private const float TileWidth = 104f;
-        private const float TileHeight = 116f;
         private const float TileSpacing = 6f;
+        private const int DefaultPreviewSize = 96;
+        private const int MinimumPreviewSize = 48;
+        private const int MaximumPreviewSize = 160;
+        private const int PreviewSizeStep = 8;
 
         private readonly HashSet<string> selectedKeys =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -24,6 +26,7 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
         private string searchText = string.Empty;
         private Vector2 gridScrollPosition;
         private bool catalogLoaded;
+        private bool previewSizeSliderDragging;
 
         public void Draw(Rect inRect)
         {
@@ -65,6 +68,7 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
         {
             const float refreshWidth = 92f;
             const float countWidth = 130f;
+            const float sizeControlWidth = 198f;
             const float labelWidth = 78f;
             const float gap = 6f;
 
@@ -75,10 +79,15 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
                 rect.y,
                 countWidth,
                 rect.height);
+            Rect sizeControlRect = new Rect(
+                countRect.x - sizeControlWidth - gap,
+                rect.y,
+                sizeControlWidth,
+                rect.height);
             Rect searchRect = new Rect(
                 labelRect.xMax + gap,
                 rect.y,
-                countRect.x - labelRect.xMax - gap * 2f,
+                sizeControlRect.x - labelRect.xMax - gap * 2f,
                 rect.height);
 
             Text.Font = GameFont.Small;
@@ -109,6 +118,8 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
                 GUI.color = oldColor;
             }
 
+            DrawPreviewSizeControl(sizeControlRect);
+
             Widgets.Label(
                 countRect,
                 string.Format("검색 결과 {0} / {1}", filteredEntries.Count, allEntries.Count));
@@ -119,17 +130,79 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
             }
         }
 
+        private void DrawPreviewSizeControl(Rect rect)
+        {
+            DebugToolsSettings settings = ModEntry.Instance?.Settings;
+            if (settings == null)
+                return;
+
+            int size = settings.TexturePreviewSize;
+            const float buttonWidth = 24f;
+            const float valueWidth = 42f;
+            const float gap = 4f;
+            float sliderWidth = rect.width - buttonWidth * 2f - valueWidth - gap * 3f;
+
+            Rect minusRect = new Rect(rect.x, rect.y, buttonWidth, rect.height);
+            Rect sliderRect = new Rect(minusRect.xMax + gap, rect.y, sliderWidth, rect.height);
+            Rect plusRect = new Rect(sliderRect.xMax + gap, rect.y, buttonWidth, rect.height);
+            Rect valueRect = new Rect(plusRect.xMax + gap, rect.y, valueWidth, rect.height);
+
+            if (Widgets.ButtonText(minusRect, "−") && size > MinimumPreviewSize)
+            {
+                settings.TexturePreviewSize = size - PreviewSizeStep;
+                gridScrollPosition = Vector2.zero;
+                ModEntry.Instance.WriteSettings();
+            }
+
+            if (Event.current.type == EventType.MouseDown && sliderRect.Contains(Event.current.mousePosition))
+                previewSizeSliderDragging = true;
+
+            int sliderValue = Mathf.RoundToInt(Widgets.HorizontalSlider(
+                sliderRect, size, MinimumPreviewSize, MaximumPreviewSize, false, null, null, null, 1f));
+            if (sliderValue != size)
+            {
+                settings.TexturePreviewSize = sliderValue;
+                gridScrollPosition = Vector2.zero;
+            }
+
+            if (Widgets.ButtonText(plusRect, "+") && size < MaximumPreviewSize)
+            {
+                settings.TexturePreviewSize = size + PreviewSizeStep;
+                gridScrollPosition = Vector2.zero;
+                ModEntry.Instance.WriteSettings();
+            }
+
+            if (previewSizeSliderDragging && Event.current.type == EventType.MouseUp)
+            {
+                previewSizeSliderDragging = false;
+                ModEntry.Instance.WriteSettings();
+            }
+
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Widgets.Label(valueRect, settings.TexturePreviewSize + "px");
+            Text.Font = oldFont;
+            Text.Anchor = oldAnchor;
+
+            TooltipHandler.TipRegion(rect, "텍스처 미리보기 크기 (48~160px, 8px 단위 버튼)");
+        }
+
         private void DrawTextureGrid(Rect outRect)
         {
             const float scrollbarAllowance = 20f;
-            float gridWidth = Mathf.Max(TileWidth, outRect.width - scrollbarAllowance);
+            int previewSize = ModEntry.Instance?.Settings?.TexturePreviewSize ?? DefaultPreviewSize;
+            float tileWidth = previewSize + 14f;
+            float tileHeight = previewSize + 56f;
+            float gridWidth = Mathf.Max(tileWidth, outRect.width - scrollbarAllowance);
             int columns = Mathf.Max(
                 1,
-                Mathf.FloorToInt((gridWidth + TileSpacing) / (TileWidth + TileSpacing)));
+                Mathf.FloorToInt((gridWidth + TileSpacing) / (tileWidth + TileSpacing)));
 
             int rows = Mathf.CeilToInt(filteredEntries.Count / (float)columns);
-            float strideX = TileWidth + TileSpacing;
-            float strideY = TileHeight + TileSpacing;
+            float strideX = tileWidth + TileSpacing;
+            float strideY = tileHeight + TileSpacing;
             float contentHeight = Mathf.Max(outRect.height, rows * strideY);
             float contentWidth = columns * strideX - TileSpacing;
             Rect viewRect = new Rect(0f, 0f, contentWidth, contentHeight);
@@ -165,8 +238,8 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
                     Rect tileRect = new Rect(
                         column * strideX,
                         row * strideY,
-                        TileWidth,
-                        TileHeight);
+                        tileWidth,
+                        tileHeight);
 
                     DrawTextureTile(tileRect, entry);
                 }
@@ -204,7 +277,7 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
                 tileRect.x + 7f,
                 tileRect.y + 22f,
                 tileRect.width - 14f,
-                64f);
+                tileRect.width - 14f);
 
             Texture2D texture = entry.Texture;
             if (texture != null)
@@ -234,7 +307,7 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
             Text.Anchor = TextAnchor.MiddleCenter;
             GUI.color = Color.white;
             Widgets.Label(
-                new Rect(tileRect.x + 2f, tileRect.y + 86f, tileRect.width - 4f, 14f),
+                new Rect(tileRect.x + 2f, tileRect.y + tileRect.width + 10f, tileRect.width - 4f, 14f),
                 displayName);
 
             string dimensions = texture == null
@@ -243,7 +316,7 @@ namespace Lilly.RimWorldDebugTools.UI.TextureExtraction
 
             GUI.color = new Color(0.68f, 0.68f, 0.68f, 1f);
             Widgets.Label(
-                new Rect(tileRect.x + 2f, tileRect.y + 100f, tileRect.width - 4f, 13f),
+                new Rect(tileRect.x + 2f, tileRect.y + tileRect.width + 24f, tileRect.width - 4f, 13f),
                 dimensions);
 
             Text.Anchor = previousAnchor;

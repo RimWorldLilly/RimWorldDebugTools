@@ -16,9 +16,11 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
     public sealed class PawnGenerationPage
     {
         private const float FooterHeight = 68f;
-        private const float TileWidth = 116f;
-        private const float TileHeight = 132f;
         private const float TileGap = 6f;
+        private const int DefaultPreviewSize = 96;
+        private const int MinimumPreviewSize = 48;
+        private const int MaximumPreviewSize = 160;
+        private const int PreviewSizeStep = 8;
         private const int MaxCachedFixedPreviews = 1;
         private const float PawnTileImageProcessInterval = 0.08f;
         private const int MaxCachedTileLoadsPerDraw = 8;
@@ -54,6 +56,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
         private bool filtersDirty = true;
         private bool pageVisible;
         private float nextTileImageProcessTime;
+        private bool previewSizeSliderDragging;
 
         public void OnPageOpened()
         {
@@ -369,10 +372,12 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             Text.Font = GameFont.Small;
             Widgets.Label(new Rect(searchRow.x, searchRow.y, 84f, searchRow.height), "폰 검색");
 
+            const float sizeControlWidth = 198f;
+            const float refreshWidth = 88f;
             Rect searchField = new Rect(
                 searchRow.x + 86f,
                 searchRow.y,
-                searchRow.width - 86f - 92f,
+                searchRow.width - 86f - sizeControlWidth - refreshWidth - 8f,
                 searchRow.height);
 
             string nextSearch = Widgets.TextField(searchField, pawnSearch);
@@ -384,7 +389,10 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 EnsureFilteredEntries();
             }
 
-            Rect refreshRect = new Rect(searchRow.xMax - 88f, searchRow.y, 88f, searchRow.height);
+            Rect sizeControlRect = new Rect(searchField.xMax + 4f, searchRow.y, sizeControlWidth, searchRow.height);
+            DrawPreviewSizeControl(sizeControlRect);
+
+            Rect refreshRect = new Rect(searchRow.xMax - refreshWidth, searchRow.y, refreshWidth, searchRow.height);
             if (Widgets.ButtonText(refreshRect, "목록 갱신"))
             {
                 RefreshCatalog();
@@ -435,6 +443,65 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             DrawPawnGrid(gridRect);
         }
 
+        private void DrawPreviewSizeControl(Rect rect)
+        {
+            DebugToolsSettings settings = ModEntry.Instance?.Settings;
+            if (settings == null)
+                return;
+
+            int size = settings.PawnPreviewSize;
+            const float buttonWidth = 24f;
+            const float valueWidth = 42f;
+            const float gap = 4f;
+            float sliderWidth = rect.width - buttonWidth * 2f - valueWidth - gap * 3f;
+
+            Rect minusRect = new Rect(rect.x, rect.y, buttonWidth, rect.height);
+            Rect sliderRect = new Rect(minusRect.xMax + gap, rect.y, sliderWidth, rect.height);
+            Rect plusRect = new Rect(sliderRect.xMax + gap, rect.y, buttonWidth, rect.height);
+            Rect valueRect = new Rect(plusRect.xMax + gap, rect.y, valueWidth, rect.height);
+
+            if (Widgets.ButtonText(minusRect, "−") && size > MinimumPreviewSize)
+            {
+                settings.PawnPreviewSize = size - PreviewSizeStep;
+                pawnScrollPosition = Vector2.zero;
+                ModEntry.Instance.WriteSettings();
+            }
+
+            if (Event.current.type == EventType.MouseDown && sliderRect.Contains(Event.current.mousePosition))
+                previewSizeSliderDragging = true;
+
+            int sliderValue = Mathf.RoundToInt(Widgets.HorizontalSlider(
+                sliderRect, size, MinimumPreviewSize, MaximumPreviewSize, false, null, null, null, 1f));
+            if (sliderValue != size)
+            {
+                settings.PawnPreviewSize = sliderValue;
+                pawnScrollPosition = Vector2.zero;
+            }
+
+            if (Widgets.ButtonText(plusRect, "+") && size < MaximumPreviewSize)
+            {
+                settings.PawnPreviewSize = size + PreviewSizeStep;
+                pawnScrollPosition = Vector2.zero;
+                ModEntry.Instance.WriteSettings();
+            }
+
+            if (previewSizeSliderDragging && Event.current.type == EventType.MouseUp)
+            {
+                previewSizeSliderDragging = false;
+                ModEntry.Instance.WriteSettings();
+            }
+
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Widgets.Label(valueRect, settings.PawnPreviewSize + "px");
+            Text.Font = oldFont;
+            Text.Anchor = oldAnchor;
+
+            TooltipHandler.TipRegion(rect, "폰 미리보기 크기 (48~160px, 8px 단위 버튼)");
+        }
+
         private void DrawFilterButton(Rect rect, string label, ListFilter filter)
         {
             bool selected = listFilter == filter;
@@ -479,12 +546,15 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
             }
 
 
+            int previewSize = ModEntry.Instance?.Settings?.PawnPreviewSize ?? DefaultPreviewSize;
+            float tileWidth = previewSize + 16f;
+            float tileHeight = previewSize + 48f;
             int columns = Mathf.Max(
                 1,
-                Mathf.FloorToInt((outRect.width + TileGap) / (TileWidth + TileGap)));
+                Mathf.FloorToInt((outRect.width + TileGap) / (tileWidth + TileGap)));
             int rows = Mathf.CeilToInt(filteredEntries.Count / (float)columns);
-            float strideX = TileWidth + TileGap;
-            float strideY = TileHeight + TileGap;
+            float strideX = tileWidth + TileGap;
+            float strideY = tileHeight + TileGap;
             float contentHeight = Mathf.Max(outRect.height, rows * strideY);
             float contentWidth = Mathf.Max(outRect.width - 16f, columns * strideX - TileGap);
             Rect viewRect = new Rect(0f, 0f, contentWidth, contentHeight);
@@ -515,7 +585,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 {
                     int column = index % columns;
                     int row = index / columns;
-                    Rect tileRect = new Rect(column * strideX, row * strideY, TileWidth, TileHeight);
+                    Rect tileRect = new Rect(column * strideX, row * strideY, tileWidth, tileHeight);
                     DrawPawnTile(tileRect, filteredEntries[index]);
                 }
             }
