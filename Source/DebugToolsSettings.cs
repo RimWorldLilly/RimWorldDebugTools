@@ -11,21 +11,6 @@ namespace Lilly.RimWorldDebugTools
         private List<string> favoriteDefNames = new List<string>();
         private HashSet<string> favoriteDefNameLookup;
 
-        private int pawnPreviewSize = 96;
-        private int texturePreviewSize = 96;
-
-        public int PawnPreviewSize
-        {
-            get => Math.Max(48, Math.Min(160, pawnPreviewSize));
-            set => pawnPreviewSize = Math.Max(48, Math.Min(160, value));
-        }
-
-        public int TexturePreviewSize
-        {
-            get => Math.Max(48, Math.Min(160, texturePreviewSize));
-            set => texturePreviewSize = Math.Max(48, Math.Min(160, value));
-        }
-
         public bool IsFavorite(ThingDef definition)
         {
             if (definition == null || definition.defName.NullOrEmpty()) return false;
@@ -49,8 +34,6 @@ namespace Lilly.RimWorldDebugTools
         public override void ExposeData()
         {
             Scribe_Collections.Look(ref favoriteDefNames, "favoriteDefNames", LookMode.Value);
-            Scribe_Values.Look(ref pawnPreviewSize, "pawnPreviewSize", 96);
-            Scribe_Values.Look(ref texturePreviewSize, "texturePreviewSize", 96);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 favoriteDefNames = (favoriteDefNames ?? new List<string>())
@@ -58,8 +41,6 @@ namespace Lilly.RimWorldDebugTools
                     .Distinct(StringComparer.Ordinal)
                     .ToList();
                 favoriteDefNameLookup = null;
-                PawnPreviewSize = pawnPreviewSize;
-                TexturePreviewSize = texturePreviewSize;
             }
             base.ExposeData();
         }

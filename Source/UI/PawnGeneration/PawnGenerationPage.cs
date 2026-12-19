@@ -467,7 +467,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 ModEntry.Instance.WriteSettings();
             }
 
-            if (Event.current.type == EventType.MouseDown && sliderRect.Contains(Event.current.mousePosition))
+            if (string.Equals(Event.current.rawType.ToString(), "mouseDown", StringComparison.OrdinalIgnoreCase) && sliderRect.Contains(Event.current.mousePosition))
                 previewSizeSliderDragging = true;
 
             int sliderValue = Mathf.RoundToInt(Widgets.HorizontalSlider(
@@ -485,7 +485,7 @@ namespace Lilly.RimWorldDebugTools.UI.PawnGeneration
                 ModEntry.Instance.WriteSettings();
             }
 
-            if (previewSizeSliderDragging && Event.current.type == EventType.MouseUp)
+            if (previewSizeSliderDragging && string.Equals(Event.current.rawType.ToString(), "mouseUp", StringComparison.OrdinalIgnoreCase))
             {
                 previewSizeSliderDragging = false;
                 ModEntry.Instance.WriteSettings();
