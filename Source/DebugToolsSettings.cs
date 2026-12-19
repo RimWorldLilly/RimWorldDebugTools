@@ -13,6 +13,7 @@ namespace Lilly.RimWorldDebugTools
 
         private int pawnPreviewSize = 96;
         private int texturePreviewSize = 96;
+        private int objectPreviewSize = 60;
 
         public int PawnPreviewSize
         {
@@ -24,6 +25,12 @@ namespace Lilly.RimWorldDebugTools
         {
             get => Math.Max(48, Math.Min(160, texturePreviewSize));
             set => texturePreviewSize = Math.Max(48, Math.Min(160, value));
+        }
+
+        public int ObjectPreviewSize
+        {
+            get => Math.Max(48, Math.Min(160, objectPreviewSize));
+            set => objectPreviewSize = Math.Max(48, Math.Min(160, value));
         }
 
         public bool IsFavorite(ThingDef definition)
@@ -51,6 +58,7 @@ namespace Lilly.RimWorldDebugTools
             Scribe_Collections.Look(ref favoriteDefNames, "favoriteDefNames", LookMode.Value);
             Scribe_Values.Look(ref pawnPreviewSize, "pawnPreviewSize", 96);
             Scribe_Values.Look(ref texturePreviewSize, "texturePreviewSize", 96);
+            Scribe_Values.Look(ref objectPreviewSize, "objectPreviewSize", 60);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 favoriteDefNames = (favoriteDefNames ?? new List<string>())
@@ -60,6 +68,7 @@ namespace Lilly.RimWorldDebugTools
                 favoriteDefNameLookup = null;
                 PawnPreviewSize = pawnPreviewSize;
                 TexturePreviewSize = texturePreviewSize;
+                ObjectPreviewSize = objectPreviewSize;
             }
             base.ExposeData();
         }

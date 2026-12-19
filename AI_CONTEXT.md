@@ -324,3 +324,14 @@ AI_CONTEXT.md
 - 크기를 바꾸면 해당 그리드의 스크롤 위치를 맨 위로 초기화한다. 크기 설정은 슬라이더 드래그 종료 또는 +/- 버튼 입력 후 저장한다.
 - 변경 파일: `Source/DebugToolsSettings.cs`, `Source/UI/PawnGeneration/PawnGenerationPage.cs`, `Source/UI/TextureExtraction/TextureExtractionPage.cs`, `About/About.xml`, `CHANGELOG.txt`.
 - 빌드와 게임 내 검증은 실행하지 않았다. 사용자 RimWorld 1.7 환경에서 Build.bat 컴파일, 각 페이지에서 48/96/160px 경계, 열 수 변경, 검색 입력 폭, 창 재개방 및 게임 재시작 후 설정 유지 여부를 확인해야 한다.
+
+
+## 최근 변경 (2026-12-19) — 객체 생성 미리보기 크기 조절
+
+- 객체 생성 탭의 오른쪽 항목 검색창 바로 오른쪽에 폰/텍스처 탭과 동일한 크기 조절 UI를 추가했다. 구성은 `−` 버튼, 연속 슬라이더, `+` 버튼, 현재 px 표시다.
+- 객체 미리보기 크기는 48~160px 범위이며 버튼은 8px, 슬라이더는 1px 단위다. 기본값은 기존 객체 타일과 같은 60px로 설정해 기존 화면 크기를 유지한다.
+- 크기 설정은 `DebugToolsSettings.ObjectPreviewSize`로 별도 저장하며 PawnPreviewSize/TexturePreviewSize와 독립적이다.
+- ObjectGrid.Draw에 미리보기 크기를 전달한다. 선택 값에 따라 정사각형 타일 크기와 그리드 열 수가 자동 변경된다. 타일 안의 Def 아이콘 표시 영역도 확대/축소하고 항목명은 타일 하단에 유지한다.
+- 크기 변경 시 객체 그리드 스크롤을 맨 위로 초기화한다. 설정은 +/- 버튼 입력 또는 슬라이더 드래그 종료 시 전역 ModSettings에 기록한다.
+- 변경 파일: `Source/DebugToolsSettings.cs`, `Source/UI/ObjectCreation/ObjectCreationPage.cs`, `Source/UI/ObjectCreation/ObjectGrid.cs`, `About/About.xml`, `CHANGELOG.txt`.
+- 빌드/게임 내 검증은 아직 수행하지 않았다. RimWorld 1.7에서 Build.bat 컴파일, 48/60/96/160px 경계, 아이콘과 항목명 겹침, 가로 열 수 자동 조정, 설정 저장 및 폰/텍스처 설정 독립성을 테스트해야 한다.

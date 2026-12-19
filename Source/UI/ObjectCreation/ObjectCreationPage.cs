@@ -31,6 +31,11 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         private string previousSearchText;
         private string previousFilterCategoryKey;
         private Vector2 categoryScrollPosition;
+        private bool previewSizeSliderDragging;
+        private const int DefaultPreviewSize = 60;
+        private const int MinimumPreviewSize = 48;
+        private const int MaximumPreviewSize = 160;
+        private const int PreviewSizeStep = 8;
         private List<ObjectEntry> filteredEntries = new List<ObjectEntry>();
 
         public ObjectCreationPage(DebugToolsSettings settings)
@@ -282,10 +287,17 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             Widgets.DrawMenuSection(rect);
 
             Rect searchLabelRect = new Rect(rect.x + 8f, rect.y + 7f, 66f, 28f);
+            const float sizeControlWidth = 198f;
+            const float rightMargin = 8f;
+            Rect sizeControlRect = new Rect(
+                rect.xMax - rightMargin - sizeControlWidth,
+                rect.y + 6f,
+                sizeControlWidth,
+                28f);
             Rect searchRect = new Rect(
                 searchLabelRect.xMax + 4f,
                 rect.y + 6f,
-                rect.width - 20f - searchLabelRect.width,
+                sizeControlRect.x - searchLabelRect.xMax - 10f,
                 28f);
 
             Text.Font = GameFont.Small;
@@ -297,6 +309,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 InvalidateFilter();
             }
 
+            DrawPreviewSizeControl(sizeControlRect);
             EnsureFilteredEntries();
 
             Rect gridRect = new Rect(
@@ -308,10 +321,73 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             objectGrid.Draw(
                 gridRect,
                 filteredEntries,
+                settings?.ObjectPreviewSize ?? DefaultPreviewSize,
                 selectedDef,
                 OnObjectSelected,
                 IsFavorite,
                 ToggleFavorite);
+        }
+
+        private void DrawPreviewSizeControl(Rect rect)
+        {
+            if (settings == null)
+                return;
+
+            int size = settings.ObjectPreviewSize;
+            const float buttonWidth = 24f;
+            const float valueWidth = 42f;
+            const float gap = 4f;
+            float sliderWidth = rect.width - buttonWidth * 2f - valueWidth - gap * 3f;
+
+            Rect minusRect = new Rect(rect.x, rect.y, buttonWidth, rect.height);
+            Rect sliderRect = new Rect(minusRect.xMax + gap, rect.y, sliderWidth, rect.height);
+            Rect plusRect = new Rect(sliderRect.xMax + gap, rect.y, buttonWidth, rect.height);
+            Rect valueRect = new Rect(plusRect.xMax + gap, rect.y, valueWidth, rect.height);
+
+            if (Widgets.ButtonText(minusRect, "−") && size > MinimumPreviewSize)
+            {
+                settings.ObjectPreviewSize = size - PreviewSizeStep;
+                objectGrid.ResetScroll();
+                ModEntry.Instance?.WriteSettings();
+            }
+
+            if (string.Equals(Event.current.rawType.ToString(), "mouseDown", StringComparison.OrdinalIgnoreCase)
+                && sliderRect.Contains(Event.current.mousePosition))
+            {
+                previewSizeSliderDragging = true;
+            }
+
+            int sliderValue = Mathf.RoundToInt(Widgets.HorizontalSlider(
+                sliderRect, size, MinimumPreviewSize, MaximumPreviewSize, false, null, null, null, 1f));
+            if (sliderValue != size)
+            {
+                settings.ObjectPreviewSize = sliderValue;
+                objectGrid.ResetScroll();
+            }
+
+            if (Widgets.ButtonText(plusRect, "+") && size < MaximumPreviewSize)
+            {
+                settings.ObjectPreviewSize = size + PreviewSizeStep;
+                objectGrid.ResetScroll();
+                ModEntry.Instance?.WriteSettings();
+            }
+
+            if (previewSizeSliderDragging &&
+                string.Equals(Event.current.rawType.ToString(), "mouseUp", StringComparison.OrdinalIgnoreCase))
+            {
+                previewSizeSliderDragging = false;
+                ModEntry.Instance?.WriteSettings();
+            }
+
+            GameFont oldFont = Text.Font;
+            TextAnchor oldAnchor = Text.Anchor;
+            Text.Font = GameFont.Tiny;
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Widgets.Label(valueRect, settings.ObjectPreviewSize + "px");
+            Text.Font = oldFont;
+            Text.Anchor = oldAnchor;
+
+            TooltipHandler.TipRegion(rect, "객체 미리보기 크기 (48~160px, 8px 단위 버튼)");
         }
 
         private void SetSelectedStuff(ThingDef stuff)

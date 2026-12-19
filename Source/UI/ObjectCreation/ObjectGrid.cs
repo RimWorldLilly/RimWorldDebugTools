@@ -6,11 +6,10 @@ using Verse;
 namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
 {
     /// <summary>
-    /// Responsive 60x60 tile grid. Only this content area scrolls vertically.
+    /// Responsive object preview grid. Only this content area scrolls vertically.
     /// </summary>
     public sealed class ObjectGrid
     {
-        private const float TileSize = 60f;
         private const float TileSpacing = 5f;
         private Vector2 scrollPosition;
 
@@ -22,6 +21,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
         public void Draw(
             Rect outRect,
             IList<ObjectEntry> entries,
+            int previewSize,
             ThingDef selectedDef,
             Action<ThingDef> onSelected,
             Func<ThingDef, bool> isFavorite,
@@ -32,14 +32,15 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                 return;
             }
 
+            previewSize = Mathf.Clamp(previewSize, 48, 160);
             const float scrollbarAllowance = 20f;
-            float gridWidth = Mathf.Max(TileSize, outRect.width - scrollbarAllowance);
+            float gridWidth = Mathf.Max(previewSize, outRect.width - scrollbarAllowance);
             int columns = Mathf.Max(
                 1,
-                Mathf.FloorToInt((gridWidth + TileSpacing) / (TileSize + TileSpacing)));
+                Mathf.FloorToInt((gridWidth + TileSpacing) / (previewSize + TileSpacing)));
 
             int rows = Mathf.CeilToInt(entries.Count / (float)columns);
-            float stride = TileSize + TileSpacing;
+            float stride = previewSize + TileSpacing;
             float contentHeight = Mathf.Max(outRect.height, rows * stride);
             float contentWidth = columns * stride - TileSpacing;
             Rect viewRect = new Rect(0f, 0f, contentWidth, contentHeight);
@@ -71,8 +72,8 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
                     Rect tileRect = new Rect(
                         column * stride,
                         row * stride,
-                        TileSize,
-                        TileSize);
+                        previewSize,
+                        previewSize);
 
                     bool isSelected = entry.Definition == selectedDef;
                     Color oldColor = GUI.color;
@@ -139,8 +140,8 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             Rect iconRect = new Rect(
                 tileRect.x + 8f,
                 tileRect.y + 3f,
-                TileSize - 16f,
-                36f);
+                tileRect.width - 16f,
+                tileRect.height - 24f);
 
             Widgets.DefIcon(
                 iconRect,
@@ -170,7 +171,7 @@ namespace Lilly.RimWorldDebugTools.UI.ObjectCreation
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.LowerCenter;
             Widgets.Label(
-                new Rect(tileRect.x + 2f, tileRect.y + 38f, tileRect.width - 4f, 20f),
+                new Rect(tileRect.x + 2f, tileRect.y + tileRect.height - 22f, tileRect.width - 4f, 20f),
                 displayLabel);
 
             Text.Font = oldFont;
