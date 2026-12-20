@@ -3,12 +3,36 @@
   <name>RimWorld Debug Tools</name>
   <packageId>lilly.rimworlddebugtools</packageId>
   <author>Lilly</author>
-  <supportedVersions>
-    <li>1.7</li>
-  </supportedVersions>
-  <description>A map-only debug interface for object placement, pawn browsing and generation, and in-game texture browsing and PNG export.</description>
-  <modVersion>0.3.161</modVersion>
-  <loadAfter>
-    <li>LotusLand.FixedPawnGenerate</li>
-  </loadAfter>
+  <url>https://github.com/RimWorldLilly/RimWorldDebugTools</url>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>현재 플레이 중인 맵에서 객체 생성, 폰 검색·생성, 게임 텍스처 탐색 및 PNG 추출을 한 화면에서 수행하는 RimWorld 1.7용 디버그 도구입니다. 맵이 열려 있을 때 하단 메인 버튼으로 전체화면 디버그 창을 엽니다.
+
+[페이지 및 주요 기능]
+• 객체 생성: 구조물, 아이템, 식물을 계층형 카테고리에서 찾아 즉시 생성합니다. 모드별 Def를 포함해 검색할 수 있고, 즐겨찾기와 카테고리 필터를 사용할 수 있습니다. 재료 선택이 가능한 구조물·아이템은 재료를 지정할 수 있으며, 품질 컴포넌트를 가진 객체는 품질을 선택할 수 있습니다. 스택형 아이템은 생성 수량을 입력하고 대량 배치할 수 있습니다.
+• 폰 생성: 월드 폰을 출처 모드별로 탐색하고 종류를 선택해 현재 맵에 생성합니다. 목록은 검색, 전체·월드 폰·고정 폰 필터와 정사각형 초상화 미리보기를 지원합니다.
+• Fixed Pawn Generate 선택 연동: 해당 모드가 설치되어 있으면 고정 폰 Def 목록과 원본 생성 기능을 연결합니다. 설치되지 않은 경우에도 Debug Tools는 로드되며 월드 폰 기능을 사용할 수 있습니다. 필수 의존성이 아닌 선택 호환 기능입니다.
+• 텍스처 추출: 활성 모드, AssetBundle, 런타임 텍스처를 검색하고 미리보기 목록에서 추출 대상을 선택합니다. 필터 결과 전체 선택, 항목별 선택, PNG 내보내기 및 게임 내 폴더 선택 창을 지원합니다.
+• 미리보기 표시: 객체·폰·텍스처 페이지별 미리보기 크기를 조절할 수 있습니다. 객체 페이지는 48~160px, 폰·텍스처 페이지도 별도 크기 설정을 사용합니다. 폰 초상화 캐시를 통해 목록 탐색 중 반복 렌더링을 줄입니다.
+
+[사용 범위 및 주의]
+• 이 모드는 실제 맵 화면에서 사용하는 디버그 도구입니다. 일반적인 건설 청사진을 만드는 대신 선택한 구조물·식물·아이템을 완성된 객체로 직접 생성합니다.
+• 객체 생성은 지도 배치 가능 여부를 확인하고, 아이템은 스택 한도에 맞춰 나누어 생성합니다. 공간이 부족하면 가능한 수량만 배치될 수 있습니다.
+• 즐겨찾기와 페이지별 미리보기 크기는 Mod Settings에 저장됩니다.
+• Fixed Pawn Generate 연동은 선택 사항이며, 그 외 기능은 별도 게임플레이 모드 없이 사용할 수 있습니다.
+
+English
+RimWorld Debug Tools is a map-only debug interface for **RimWorld 1.7**. Open it from the main button area while a map is active.
+
+[Pages]
+• **Object Creation:** Browse and search buildings, items, and plants from loaded mods using a hierarchical category tree. Use favorites, select stuff/material and quality where supported, set stack counts, and place completed Things directly on the current map.
+• **Pawn Generation:** Browse world pawns by source mod, search and filter the list, view square portrait previews, select a pawn kind, and place the generated pawn on the map.
+• **Optional Fixed Pawn Generate integration:** When Fixed Pawn Generate is installed, its fixed-pawn definitions and original generation utility are exposed in the same pawn page. The integration is optional; world-pawn browsing and generation remain available without it.
+• **Texture Extraction:** Search active-mod, AssetBundle, and runtime textures, preview and select individual entries or all filtered entries, choose an output folder with the in-game folder picker, and export the selected textures as PNG files.
+• **Preview controls and caching:** Object, pawn, and texture previews have independent size controls. Pawn portrait PNG caching reduces repeated rendering while browsing.
+
+Object placement checks the map's placement rules and creates completed objects rather than construction blueprints. Stackable items are split according to their stack limits, and placement may be limited by available map space. Favorites and preview-size settings are stored in Mod Settings.
+
+More details &amp; source code: https://github.com/RimWorldLilly/RimWorldDebugTools#readme</description>
+  <modVersion IgnoreIfNoMatchingField="True">0.3.170</modVersion>
+  <loadAfter><li>LotusLand.FixedPawnGenerate</li></loadAfter>
 </ModMetaData>
