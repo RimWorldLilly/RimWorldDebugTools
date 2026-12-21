@@ -1,3 +1,6 @@
+v0.3.171
+- Update
+
 v0.3.170
 
 - [문서] About.xml 설명을 객체 생성, 폰 생성, 선택적 Fixed Pawn Generate 연동, 텍스처 PNG 추출 및 미리보기 설정까지 상세화

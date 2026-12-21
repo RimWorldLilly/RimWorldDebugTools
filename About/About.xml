@@ -1,9 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
   <name>RimWorld Debug Tools</name>
   <packageId>lilly.rimworlddebugtools</packageId>
   <author>Lilly</author>
   <url>https://github.com/RimWorldLilly/RimWorldDebugTools</url>
+  <modIconPath>Lilly_64</modIconPath>
   <supportedVersions><li>1.7</li></supportedVersions>
   <description>현재 플레이 중인 맵에서 객체 생성, 폰 검색·생성, 게임 텍스처 탐색 및 PNG 추출을 한 화면에서 수행하는 RimWorld 1.7용 디버그 도구입니다. 맵이 열려 있을 때 하단 메인 버튼으로 전체화면 디버그 창을 엽니다.
 
@@ -33,6 +34,6 @@ RimWorld Debug Tools is a map-only debug interface for **RimWorld 1.7**. Open it
 Object placement checks the map's placement rules and creates completed objects rather than construction blueprints. Stackable items are split according to their stack limits, and placement may be limited by available map space. Favorites and preview-size settings are stored in Mod Settings.
 
 More details &amp; source code: https://github.com/RimWorldLilly/RimWorldDebugTools#readme</description>
-  <modVersion IgnoreIfNoMatchingField="True">0.3.170</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">0.3.171</modVersion>
   <loadAfter><li>LotusLand.FixedPawnGenerate</li></loadAfter>
 </ModMetaData>
